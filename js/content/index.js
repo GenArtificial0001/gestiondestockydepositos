@@ -11,9 +11,17 @@ import clase6 from './clase6.js';
 import clase7 from './clase7.js';
 import clase8 from './clase8.js';
 import recepcion from './doc-recepcion.js';
+import { FUENTES } from './fuentes.js';
+import { GLOSARIO } from './glosario.js';
+import { EXAMENES, TIPOS } from './parciales.js';
 
 export const CLASES = [clase1, clase2, clase3, clase4, clase5, clase6, clase7, clase8];
 export const DOCS = [recepcion];
+export { GLOSARIO, EXAMENES, TIPOS };
+
+// Cita del PDF de cada paso (ver build/fuentes_src.py): step.src = [{c, p, q, img?}, {own}]
+CLASES.forEach(cl => cl.chapters.forEach((ch, ci) => ch.steps.forEach((st, si) => { st.src = FUENTES[cl.n]?.[ci]?.[si] || null; })));
+DOCS.forEach(d => d.chapters.forEach((ch, ci) => ch.steps.forEach((st, si) => { st.src = FUENTES.R?.[ci]?.[si] || null; })));
 
 export const EXAMEN = [
   { text: 'Tipos de stock: físico, neto, disponible y óptimo (completar con distractores)', href: '#/clase/1/10' },

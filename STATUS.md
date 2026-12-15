@@ -1,6 +1,6 @@
 # STATUS: estado del proyecto para continuar
 
-Documento de traspaso para otra persona o IA. Última actualización: 2026-12-15, versión 0.1.0.
+Documento de traspaso para otra persona o IA. Última actualización: 2026-12-15, versión 0.2.0.
 
 ## 1. Qué es y qué pidió el dueño
 
@@ -11,6 +11,9 @@ Web de estudio "Entendiendo la Gestión de Stock y Depósitos" para la materia d
 3. **Respetar la estructura de los PDF**: mismo orden, sin saltear conceptos. Cada capítulo declara qué diapositivas cubre.
 4. Dejar `CHANGELOG.md` y este `STATUS.md`.
 5. Si la versión no le gusta, se hace una nueva: priorizar iteración rápida.
+6. **(v0.2) Trazabilidad al PDF.** Cada paso tiene que mostrar la diapositiva y la frase textual del PDF de donde sale, separada de la explicación propia. Motivo: el dueño leyó un texto en la web que no coincidía con la diapositiva que estaba mirando.
+7. **(v0.2) Apuntar a los parciales**: listar todas las preguntas de los exámenes con su modo de respuesta (multiple choice con cruz, V/F, completar párrafo con distractores, situación planteada, definir, ventajas, tipos de información) y practicarlas en la web.
+8. **(v0.2) Glosario** con fórmula y explicación (demanda, insumo, proveedor, remito, recepción, entrada y salida, zona de cuarentena, stock disponible, stock físico, etc.) y **buscador** que lleve a la explicación animada.
 
 Material fuente (no está en el repo; lo tiene el dueño): 8 PDF de clases, el instructivo del indicador de recepción, el artículo de Tobar (2007), un cuestionario de la clase 2 y fotos de exámenes.
 
@@ -36,20 +39,38 @@ Los scripts usan `executable_path='/usr/bin/google-chrome'` y WebGL por software
 - GitHub Pages se activa a mano en el repo: Settings → Pages → Source: "Deploy from a branch", rama `main`, carpeta `/ (root)`. No requiere build (hay `.nojekyll`).
 - Además hay una vista previa privada publicada como artifact de Claude. Esa copia carga three.js desde jsDelivr y las fuentes desde Google Fonts, porque ahí no se suben `vendor/` ni `fonts/`; el resto de los archivos es idéntico. Si se cambia el código, hay que volver a publicar las dos.
 
+### Regenerar citas, parciales y glosario
+
+El contenido de estudio se escribe en Python y se valida contra el texto real de los PDF:
+
+```bash
+python3 fuentes/extraer_paginas.py "<carpeta con los PDF de la cátedra>" fuentes/pages.json   # no se sube: es el material completo
+python3 fuentes/build_fuentes.py     # escribe js/content/fuentes.js
+python3 fuentes/build_parciales.py   # escribe js/content/parciales.js
+python3 fuentes/build_glosario.py    # escribe js/content/glosario.js y valida todos los enlaces a pasos
+```
+
+Cada script falla en voz alta: imprime las citas que no aparecen en el PDF y los enlaces a pasos que no existen. **No editar a mano los `.js` generados**; editar `fuentes/*_src.py`.
+
 ## 3. Arquitectura
 
 Sin build. `index.html` carga `js/main.js` como módulo, con import map: `three` → `vendor/three.module.min.js`, `three/addons/` → `vendor/addons/`.
 
 | Archivo | Responsabilidad |
 |---|---|
-| `js/main.js` | Rutas por hash (`#/`, `#/clase/N/C`, `#/doc/ID/C`), arma portada y reproductor, conecta botones y teclado. Un solo `Stage` y un solo `Runner` para toda la app. |
+| `js/main.js` | Rutas por hash (`#/`, `#/clase/N/C/S`, `#/doc/ID/C/S`, `#/parciales[/examen[/pregunta]]`, `#/parciales/tipo/T`, `#/glosario[/id]`, `#/buscar/texto`), arma portada y reproductor, conecta botones y teclado. Un solo `Stage` y un solo `Runner` para toda la app. El reproductor actualiza la URL con el paso actual (`history.replaceState`), así cada paso tiene enlace propio. |
+| `js/ui/dom.js` | `h()` (crear nodos), `norm()` (minúsculas sin tildes) y `sourceBlock()` (bloque "Dice el PDF" con referencia y cita textual; las notas propias salen como "No está en el PDF"). |
+| `js/ui/parciales.js` | Modo práctica: corrige solo multiple choice, selección múltiple, V/F, completar con desplegables, palabra libre y elegir del listado; las situaciones y definiciones muestran una respuesta modelo. `examItems()` aplana los ítems para el buscador y el reproductor. |
+| `js/ui/glosario.js` | Glosario ordenado, filtro, categorías, índice alfabético y "aparece en N preguntas de parcial". |
+| `js/ui/buscar.js` | Índice en memoria (glosario, capítulos, pasos con sus citas, preguntas) y buscador con lista desplegable y página de resultados. |
 | `js/engine/stage.js` | Renderer WebGL, cámara, OrbitControls, luces con sombras, `CSS2DRenderer` para etiquetas, `hud` (indicadores) y `caption` (texto del paso). `setShift(frac)` corre el encuadre (usado en la portada). |
 | `js/engine/runner.js` | `Runner` (carga capítulos, reproduce pasos, salta a un paso reconstruyendo la escena y reproduciendo los anteriores en modo instantáneo) y `Ctx` (ayudantes que usan los capítulos). |
 | `js/engine/models.js` | Modelos procedurales y cachés de materiales, geometrías y texturas de texto. Convención: 1 unidad = 1 m, el frente de cada modelo mira a +Z, origen en el piso. |
 | `js/engine/kits.js` | `boardChapter` (tablero de conceptos que genera pasos solo), `depotBase` (depósito con zonas), `fillRack`, `StockPanel` (gráfico de stock 3D con columna de cajas), `simulateReorder`, `simulatePeriodic`, `barChart`, `node`, `platform`. |
 | `js/content/*.js` | Contenido. Cada clase exporta `{ n, color, slides, title, source, summary, chapters, temario }`. |
 | `js/content/shared.js` | Escenas compartidas: diagrama H, leyenda de flujos, queso suizo, caja chica, documento de pedido. |
-| `js/content/index.js` | Registro `CLASES`, `DOCS`, `EXAMEN` (temas de examen con enlace al capítulo) y `ambient` (escena de portada). |
+| `js/content/index.js` | Registro `CLASES`, `DOCS`, `EXAMEN` (temas de examen con enlace al capítulo) y `ambient` (escena de portada). Pega a cada paso su cita (`step.src`) desde `fuentes.js`, y reexporta `GLOSARIO`, `EXAMENES` y `TIPOS`. |
+| `js/content/fuentes.js`, `parciales.js`, `glosario.js` | **Generados** por `fuentes/build_*.py`. No editar a mano. |
 
 ### Contrato de un capítulo
 
@@ -100,16 +121,24 @@ Decisiones de contenido que hay que respetar:
 - En clase 1, el ejemplo usa stock mínimo = stock de seguridad (4 cajas); se aclara en pantalla que es una elección del ejemplo.
 - Tamaño de muestra del indicador de recepción: 67 ítems para N = 5000, 90 % de confianza, ±10 % (fórmula estándar con p = 0,5). El instructivo dice que lo calcula la planilla; la cifra es nuestra.
 
+### Citas, parciales y glosario (v0.2)
+
+- **Formato de una cita** (`step.src`, `item.src`, `term.src`): `{c, p, q}` es cita textual (c = clase `1`..`8`, `R` instructivo, `T` Tobar; p = diapositiva o página). `img: 1` = texto leído de una imagen de la diapositiva (no está como texto en el PDF, no se valida). `lay: 1` = diapositiva a dos columnas cuyo texto sale mezclado (clase 5 diapositivas 12 y 13). `{own}` = explicación o ejemplo propio, se muestra como "No está en el PDF".
+- El texto `text` de cada paso es **nuestra** explicación y se muestra con el rótulo "En palabras simples". La cita va arriba, separada. 325 pasos con cita o nota; los pasos de repaso ("Todo junto") no llevan.
+- **Parciales**: 6 exámenes y cuestionarios, 70 ítems. Transcriptos de fotos: el segundo examen tema 2 tiene el borde izquierdo cortado (texto reconstruido), el primer recuperatorio y el segundo examen tema 1 sólo tienen la página 2, y en el recuperatorio 2025 la opción c de la pregunta 5 está tapada. Las respuestas que no están textuales en el PDF llevan `dudosa` o `nota` y se muestran con "Ojo" o "Nota". Respuestas discutibles que conviene confirmar con el docente: primer examen 3E (cantidad a pedir y plazo de entrega), segundo examen 5-IV (sistema computarizado y gastos), "objetivo principal de la logística hospitalaria", 3-D del primer recuperatorio ("nivel de servicio" no está definido en el PDF) y los indicadores de dispensa (el PDF sólo los nombra).
+- **Glosario**: 102 términos. "Demanda" no tiene fórmula propia en el PDF: se aclara y se muestra dónde aparece como dato (Dm en el stock de seguridad, demanda no satisfecha en el stock neto). "Insumo" y "proveedor" no están definidos en el PDF; "cuarentena" no aparece como palabra (el PDF dice zona de no aptos).
+
 ## 5. Qué falta o se puede mejorar (priorizado)
 
-1. **Revisión del dueño.** Es la versión 0.1.0 para mirar. Esperar su devolución antes de grandes cambios.
-2. **Modo práctica o decisión.** Se le propuso al dueño y quedó pendiente: casos de examen donde el estudiante elige (aceptar o rechazar un remito, a qué zona va una caja, qué tipo de stock es) y la escena reacciona. Encaja como un `widget` o como pasos con botones.
+1. **Revisión del dueño de la v0.2**, en especial las respuestas marcadas "Ojo" o "Nota" en los parciales.
+2. **Modo decisión en la escena 3D.** El modo práctica actual es de formulario. Falta que el estudiante decida dentro de la escena (aceptar o rechazar un remito, a qué zona va una caja) y que la escena reaccione. Encaja como `widget` o como pasos con botones.
 3. **Etiquetas que se pisan.** En escenas con muchos rótulos (pirámide de indicadores en clase 3, legislación en clase 7, barras de Remediar) algunos se superponen según el ángulo. Opciones: escalonar alturas, ocultar etiquetas de pasos anteriores o detectar colisiones en pantalla.
 4. **Rendimiento en celulares de gama baja.** No se probó en dispositivos reales. Ideas: desactivar sombras o bajar `pixelRatio` si el FPS cae; un botón de "calidad baja".
 5. **Verificar la Ley 26.912** con el docente o una fuente oficial y ajustar la nota.
 6. **Accesibilidad.** Cada paso tiene texto, pero la escena 3D no tiene descripción alternativa propia. Falta probar con lector de pantalla.
 7. **Imágenes propias.** Si el dueño consigue permiso o imágenes libres, se podría mostrar la diapositiva original junto al capítulo (hoy sólo se cita el número).
-8. **Cuestionarios.** No hay preguntas de repaso por clase. Los exámenes subidos dan buen material (ver `EXAMEN` en `js/content/index.js`).
+8. **Más preguntas.** El banco tiene sólo lo que estaba en las fotos. Si el dueño sube más exámenes, agregarlos en `fuentes/parciales_src.py` (cada ítem con `src` y `link`) y regenerar.
+9. **Explicaciones de los pasos.** Ahora están separadas de la cita, pero los textos `text` de la v0.1 no se reescribieron uno por uno: algunas incluyen agregados propios menores (ejemplos, aclaraciones) sin marcar. El rótulo "En palabras simples" ya los presenta como explicación nuestra.
 
 ## 6. Problemas conocidos
 
@@ -117,10 +146,14 @@ Decisiones de contenido que hay que respetar:
 - Al saltar a un paso, la escena se reconstruye: si un paso deja animaciones continuas (`loop`), arrancan de nuevo.
 - La portada usa animación continua; con `prefers-reduced-motion` queda quieta.
 - La navegación superior en celulares muy angostos se desplaza en horizontal y el botón "Recepción" queda parcialmente oculto hasta desplazar.
+- En celular, el texto del paso (con la cita) ocupa hasta el 42 % de la escena; se puede desplazar dentro. Las citas completas están en el panel, en "Fuente del paso".
+- El puntaje del modo práctica dura lo que la pestaña abierta; no se guarda.
+- En la vista previa de Claude (artifact), la URL de la barra no refleja la ruta interna; los enlaces internos funcionan igual.
 
 ## 7. Convenciones
 
 - Español rioplatense, oraciones en minúscula inicial salvo nombres propios, sin mayúsculas sostenidas en la interfaz (salvo el cartel "NO TOCAR INSUMOS NO APTOS", que reproduce el cartel real).
 - Colores con significado: amarillo `#f2c230` entrada y atención, verde `#1f8a70` salida y correcto, azul `#2e86c1` frío, rojo `#c8423b` no apto o error, tinta `#12343b`.
 - Tipografías: Barlow Condensed (títulos y señalética) y Atkinson Hyperlegible (texto).
-- Al agregar un capítulo: declarar `slides`, mantener el orden del PDF, correr `tools/probar_capitulos.py` y mirar la captura del último paso.
+- Al agregar un capítulo: declarar `slides`, mantener el orden del PDF, agregar sus citas en `fuentes/fuentes_src.py` (una lista por paso, en el mismo orden), regenerar, correr `tools/probar_capitulos.py` y mirar la captura del último paso.
+- Nunca poner en la web una frase como si fuera del PDF sin que el validador la encuentre en `pages.json`.

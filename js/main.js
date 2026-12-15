@@ -1,24 +1,22 @@
-// Interfaz: rutas (#/, #/clase/N/C, #/doc/ID), panel de capítulos y controles del reproductor.
+// Interfaz: rutas (#/, #/clase/N/C/S, #/doc/ID/C/S, #/parciales, #/glosario, #/buscar/Q), panel de capítulos y controles del reproductor.
 import { Stage } from './engine/stage.js';
 import { Runner } from './engine/runner.js';
-import { CLASES, DOCS, EXAMEN, ambient } from './content/index.js';
+import { CLASES, DOCS, EXAMEN, GLOSARIO, EXAMENES, ambient } from './content/index.js';
+import { h, sourceBlock } from './ui/dom.js';
+import { renderParciales, examItems, TIPO_CORTO } from './ui/parciales.js';
+import { renderGlosario } from './ui/glosario.js';
+import { mountSearch, renderBuscar } from './ui/buscar.js';
 
 const app = document.getElementById('app');
 const nav = document.querySelector('.classnav');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let stage, runner;
 
-const h = (tag, attrs = {}, ...kids) => {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') el.className = v; else if (k === 'html') el.innerHTML = v;
-    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v); else if (v !== null && v !== undefined && v !== false) el.setAttribute(k, v);
-  }
-  kids.flat().forEach(c => c !== null && c !== undefined && el.append(c.nodeType ? c : document.createTextNode(c)));
-  return el;
-};
+const pagenav = document.querySelector('.pagenav');
 
 function buildNav() {
+  mountSearch(document.querySelector('.topsearch'));
+  pagenav.append(h('a', { href: '#/parciales', 'data-page': 'parciales' }, 'Parciales'), h('a', { href: '#/glosario', 'data-page': 'glosario' }, 'Glosario'));
   nav.innerHTML = '';
   CLASES.forEach(cl => nav.append(h('a', { href: `#/clase/${cl.n}`, 'data-n': cl.n, title: cl.title }, String(cl.n))));
   DOCS.forEach(d => nav.append(h('a', { href: `#/doc/${d.id}`, class: 'navdoc', title: d.title }, d.short)));
@@ -64,6 +62,12 @@ function renderHome() {
     h('ul', { class: 'docs' }, DOCS.map(d => h('li', {}, h('a', { href: `#/doc/${d.id}` }, h('strong', {}, d.title), h('span', {}, d.summary)))),
       h('li', {}, h('a', { href: '#/clase/7/7' }, h('strong', {}, 'Tobar (2007): Provisión pública de medicamentos para APS en América Latina'), h('span', {}, 'Lectura complementaria, resumida como capítulo final de la clase 7.'))))));
 
+  const nItems = EXAMENES.reduce((n, ex) => n + ex.preguntas.reduce((m, q) => m + q.items.length, 0), 0);
+  app.append(h('section', { class: 'band band-prep', id: 'parciales' }, h('div', { class: 'band-head' }, h('h2', {}, 'Preparar los parciales'), h('p', {}, 'Las consignas reales de los exámenes, para practicar con corrección, y un glosario con la frase exacta del PDF de cada concepto.')),
+    h('div', { class: 'prep' },
+      h('a', { class: 'prep-card', href: '#/parciales' }, h('strong', {}, 'Practicar los parciales'), h('span', {}, `${nItems} consignas de ${EXAMENES.length} exámenes: multiple choice, verdadero o falso, completar párrafos, situaciones planteadas y definiciones.`)),
+      h('a', { class: 'prep-card prep-card--g', href: '#/glosario' }, h('strong', {}, 'Glosario'), h('span', {}, `${GLOSARIO.length} conceptos con fórmula, cita del PDF y la animación donde se ven. También podés buscar cualquier palabra arriba.`)))));
+
   app.append(h('section', { class: 'band band-exam' }, h('div', { class: 'band-head' }, h('h2', {}, 'Lo que más aparece en los exámenes'), h('p', {}, 'Sacado de los parciales y recuperatorios que subiste. Cada tema lleva al capítulo donde se ve.')),
     h('ul', { class: 'exam' }, EXAMEN.map(e => h('li', {}, h('a', { href: e.href }, e.text))))));
 
@@ -80,7 +84,7 @@ function renderHome() {
 }
 
 // ----------------------------------------------------------------- clase / documento
-function renderPlayer(kind, item, chIndex) {
+function renderPlayer(kind, item, chIndex, stepIndex) {
   const chapters = item.chapters; const ci = Math.max(0, Math.min(chapters.length - 1, (chIndex || 1) - 1));
   const ch = chapters[ci];
   document.title = `${kind === 'clase' ? 'Clase ' + item.n : item.short}: ${ch.title} | Entendiendo la Gestión de Stock y Depósitos`;
@@ -105,6 +109,12 @@ function renderPlayer(kind, item, chIndex) {
     h('ul', {}, item.temario.map(t => h('li', {}, h('strong', {}, t.t), t.s ? h('ul', {}, t.s.map(s => h('li', {}, s))) : null)))) : null;
 
   const notes = ch.notes ? h('div', { class: 'notes', html: ch.notes }) : null;
+  const srcSlot = h('section', { class: 'step-src', 'aria-label': 'Fuente del paso', hidden: true });
+  // preguntas de parcial que se responden con este capítulo
+  const chKey = `${base}/${ci + 1}/`;
+  const qs = examItems().filter(x => x.links.some(l => l.startsWith(chKey)));
+  const examBox = qs.length ? h('details', { class: 'in-exams', open: true }, h('summary', {}, `Se pregunta en los parciales (${qs.length})`),
+    h('ul', {}, qs.map(x => h('li', { 'data-steps': x.links.filter(l => l.startsWith(chKey)).map(l => l.slice(chKey.length)).join(' ') }, h('a', { href: x.href }, x.label), h('span', {}, TIPO_CORTO[x.q.tipo]))))) : null;
   const widget = h('div', { class: 'widget-slot' });
 
   const prevCh = ci > 0 ? `#/${kind}/${kind === 'clase' ? item.n : item.id}/${ci}` : null;
@@ -121,7 +131,7 @@ function renderPlayer(kind, item, chIndex) {
       ch.slides ? h('p', { class: 'slides' }, `Diapositivas ${ch.slides} del PDF`) : null,
       h('p', { class: 'ch-sum' }, ch.summary || ''),
       h('div', { class: 'controls' }, btnPrev, btnPlay, btnNext, btnReset, speed), progress,
-      stepList, widget, notes,
+      srcSlot, stepList, examBox, widget, notes,
       h('div', { class: 'pager' }, prevCh ? h('a', { class: 'btn', href: prevCh }, '◀ Capítulo anterior') : h('span'), nextCh ? h('a', { class: 'btn btn-primary', href: nextCh }, ci < chapters.length - 1 ? 'Capítulo siguiente ▶' : 'Clase siguiente ▶') : h('span'))),
     h('details', { class: 'all-chapters' }, h('summary', {}, 'Todos los capítulos'), chapterNav),
     temario);
@@ -146,12 +156,19 @@ function renderPlayer(kind, item, chIndex) {
       progress.firstChild.style.width = `${((i + 1) / runner.steps.length) * 100}%`;
       const cap = caption(); cap.innerHTML = '';
       if (s) {
-        cap.append(h('p', { class: 'cap-n' }, `Paso ${i + 1} de ${runner.steps.length}`), h('p', { class: 'cap-t' }, s.title), s.text ? h('p', { class: 'cap-x' }, s.text) : null);
+        cap.append(h('p', { class: 'cap-n' }, `Paso ${i + 1} de ${runner.steps.length}`), h('p', { class: 'cap-t' }, s.title),
+          sourceBlock(s.src, { compact: true, max: 1 }),
+          s.text ? h('p', { class: 'cap-x' }, s.src ? h('span', { class: 'cap-l' }, 'En palabras simples: ') : null, s.text) : null);
         cap.classList.add('is-on');
+        srcSlot.replaceChildren(h('h3', {}, `Fuente del paso ${i + 1}`), sourceBlock(s.src) || h('p', { class: 'src-none' }, 'Paso de repaso: junta lo visto en los pasos anteriores.'));
+        srcSlot.hidden = false;
+        if (examBox) [...examBox.querySelectorAll('li')].forEach(li => li.classList.toggle('is-step', li.dataset.steps.split(' ').includes(String(i + 1))));
+        try { history.replaceState(null, '', `${base}/${ci + 1}/${i + 1}`); } catch (_) { /* vista previa sin historial */ }
         const cur = stepList.children[i]; if (cur && cur.scrollIntoView && !isInView(cur)) cur.scrollIntoView({ block: 'nearest' });
       } else {
         cap.append(h('p', { class: 'cap-t' }, ch.title), h('p', { class: 'cap-x' }, 'Tocá Reproducir para ver el capítulo completo, o Siguiente para avanzar de a un paso.'));
-        cap.classList.add('is-on');
+        cap.classList.add('is-on'); srcSlot.hidden = true;
+        if (examBox) [...examBox.querySelectorAll('li')].forEach(li => li.classList.remove('is-step'));
       }
       btnPrev.disabled = i < 0; btnNext.disabled = i >= runner.steps.length - 1;
     },
@@ -165,21 +182,29 @@ function renderPlayer(kind, item, chIndex) {
 
   runner.load(ch);
   if (ch.widget) ch.widget(widget, runner);
+  if (stepIndex > 0) runner.goTo(Math.min(stepIndex, ch.steps.length) - 1);
   markNav(kind === 'clase' ? item.n : item.id);
 }
 function isInView(el) { const r = el.getBoundingClientRect(); const p = el.closest('.panel'); if (!p) return true; const pr = p.getBoundingClientRect(); return r.top >= pr.top && r.bottom <= pr.bottom; }
-function markNav(key) { [...nav.children].forEach(a => a.classList.toggle('is-current', String(a.dataset.n || a.getAttribute('href').split('/').pop()) === String(key))); }
+function markNav(key, page) {
+  [...nav.children].forEach(a => a.classList.toggle('is-current', String(a.dataset.n || a.getAttribute('href').split('/').pop()) === String(key)));
+  [...pagenav.children].forEach(a => a.classList.toggle('is-current', a.dataset.page === page));
+}
+function leavePlayer(page) { if (runner) { runner.pause(); runner.ui = { readPause }; } markNav(null, page); }
 
 function route() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (parts[0] === 'clase') {
     const cl = CLASES.find(c => c.n === Number(parts[1]));
-    if (cl) { renderPlayer('clase', cl, Number(parts[2]) || 1); window.scrollTo(0, 0); return; }
+    if (cl) { renderPlayer('clase', cl, Number(parts[2]) || 1, Number(parts[3]) || 0); window.scrollTo(0, 0); return; }
   }
   if (parts[0] === 'doc') {
     const d = DOCS.find(x => x.id === parts[1]);
-    if (d) { renderPlayer('doc', d, Number(parts[2]) || 1); window.scrollTo(0, 0); return; }
+    if (d) { renderPlayer('doc', d, Number(parts[2]) || 1, Number(parts[3]) || 0); window.scrollTo(0, 0); return; }
   }
+  if (parts[0] === 'parciales') { leavePlayer('parciales'); renderParciales(app, parts.slice(1)); return; }
+  if (parts[0] === 'glosario') { leavePlayer('glosario'); renderGlosario(app, parts.slice(1)); return; }
+  if (parts[0] === 'buscar') { leavePlayer(null); renderBuscar(app, decodeURIComponent(parts.slice(1).join('/'))); return; }
   if (location.hash && location.hash !== '#/' && !location.hash.startsWith('#/')) { // anclas internas (#clases)
     if (app.className !== 'view-home') { renderHome(); const t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }
     return;

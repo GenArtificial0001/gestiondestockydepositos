@@ -2,6 +2,28 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado semántico.
 
+## [0.2.0] - 2026-12-15
+
+Versión orientada a los parciales y a poder comprobar cada dato contra el PDF.
+
+### Agregado
+- **Cita del PDF en cada paso.** El texto de la escena muestra "Dice el PDF", la clase y la diapositiva (o la página del instructivo y de Tobar) y la frase textual; debajo, "En palabras simples" con nuestra explicación. Lo que no está en el PDF se marca "No está en el PDF". El panel suma "Fuente del paso" con todas las citas completas. 325 pasos con fuente.
+- Validador de citas (`fuentes/`): cada frase se busca en el texto extraído de los PDF y se ubica la diapositiva automáticamente. Las frases que salen de imágenes se marcan como "texto de la imagen".
+- **Practicar los parciales** (`#/parciales`): 70 consignas de 6 exámenes y cuestionarios transcriptas de las fotos, con su tipo de consigna y puntaje: multiple choice con cruz, selección múltiple, verdadero o falso, completar párrafo con palabras dadas y distractores, completar con una palabra, elegir del listado, situación planteada y definir o explicar. Corrección automática donde se puede y respuesta modelo en las abiertas, siempre con la cita que respalda la respuesta y un botón a la animación. Filtro por tipo de consigna y puntaje de la sesión.
+- **Glosario** (`#/glosario`): 102 términos con explicación simple, fórmula, ejemplo, cita del PDF, enlace a la animación y lista de preguntas de parcial donde aparecen. Filtro, categorías e índice alfabético.
+- **Buscador** en la barra superior: busca sin importar tildes en el glosario, los capítulos, cada paso animado (título, explicación y cita) y las preguntas. Lleva directo al paso de la animación.
+- Enlace propio para cada paso (`#/clase/N/C/S`); la URL se actualiza al avanzar.
+- En el reproductor, "Se pregunta en los parciales" lista las preguntas que se responden con el capítulo y resalta las del paso actual.
+- Portada: sección "Preparar los parciales".
+
+### Cambiado
+- Clase 1, capítulo 1, paso 2: se quitó una oración propia que parecía del PDF ("En el hospital, el stock circula…") y se avisa que la diapositiva 7 da una segunda definición de gestión de stock.
+- Barra superior en dos filas por debajo de 1240 px de ancho.
+
+### Verificado
+- Todas las citas (pasos, parciales y glosario) se encuentran en el texto de los PDF; 182 enlaces a pasos apuntan a pasos que existen y se revisó a mano que cada uno muestre el tema.
+- Los 61 capítulos siguen recorriéndose hasta el último paso sin errores de consola. Parciales, glosario y buscador probados en escritorio y en celular (390 px).
+
 ## [0.1.0] - 2026-12-15
 
 Primera versión para revisar.

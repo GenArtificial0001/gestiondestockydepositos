@@ -14,7 +14,7 @@ const ch1 = {
   steps: [
     { title: 'Gestionar', text: 'Según la RAE, gestionar es ocuparse de la administración, organización y funcionamiento de una empresa, actividad económica u organismo.',
       run: async c => { for (const k of ['prov', 'compras', 'farm', 'alm', 'uni']) { const n = c.o.n[k]; n.tag.element.style.opacity = 1; await c.pop(n.obj, 0.35); } } },
-    { title: 'Gestión de stock', text: 'Es organizar, planificar y controlar el conjunto de stocks que pertenecen a una organización. En el hospital, el stock circula entre proveedores, farmacia, almacenes y servicios.',
+    { title: 'Gestión de stock', text: 'Es organizar, planificar y controlar todos los stocks de la organización. Ojo: la diapositiva 7 da una segunda definición (regular el flujo entre entradas y salidas), que se ve en el paso 6.',
       cam: [[2, 21, 24], [1.5, 0, 1]], run: async c => { await c.pulse(c.o.hosp, COLORS.yellow, 1); c.tag(c.o.H, 'H = hospital', 'info', { y: 3.6 }); } },
     { title: 'Flujo de materiales', text: 'Línea sólida: los medicamentos van del proveedor a la farmacia y a los almacenes, y de ahí a las unidades y servicios donde se usan.',
       run: async c => {
