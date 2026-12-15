@@ -85,6 +85,11 @@ async def check_game(browser, base, mobile):
                     raise AssertionError(f"Tipo desconocido: {challenge['tipo']}")
                 assert await dialog.locator('.g-res.is-ok').count() == 1, challenge['id']
                 assert await dialog.locator('.src-block').count() > 0, challenge['id']
+                assert not await dialog.evaluate('''element => {
+                    const nodes = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+                    while (nodes.nextNode()) if (/^\\s*(null|undefined)\\s*$/.test(nodes.currentNode.textContent)) return true;
+                    return false;
+                }'''), 'Texto vacío convertido a null'
                 answered += 1
                 print(f'{label}: {answered}/29 {challenge["id"]}', flush=True)
                 if ri == 0:
@@ -150,6 +155,10 @@ async def check_game(browser, base, mobile):
             assert await dialog.locator('.g-res.is-bad').count() == 1, challenge['id']
             await page.wait_for_timeout(2000)  # efectos correctivos, incluso después de un error
             await dialog.get_by_role('button', name='Seguir', exact=True).click()
+        # Saltar misiones no debe presentarse como haber resuelto todo correctamente.
+        await page.evaluate("() => localStorage.setItem('gsd-juego', JSON.stringify({m:7,r:3,res:{},fin:true}))")
+        await page.reload()
+        await page.get_by_text('Te quedan 29 situaciones sin responder. Abrí Misiones para continuar.').wait_for()
         # Datos de almacenamiento dañados no deben impedir abrir el juego.
         await page.evaluate("() => localStorage.setItem('gsd-juego', JSON.stringify({m:999,r:-5,res:null}))")
         await page.reload()

@@ -2,6 +2,7 @@ name: Verificar juego y clases
 on:
   push:
     branches: [juego-luz, main]
+    paths: ['js/**', 'css/**', 'index.html', 'vendor/**', 'fonts/**', 'tools/**', '.github/workflows/**']
   pull_request:
     branches: [main]
 permissions:

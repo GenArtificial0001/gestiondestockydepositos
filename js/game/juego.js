@@ -371,7 +371,7 @@ export function renderJuego(app, env) {
   // ------------------------------------------------------------------ flujo del juego
   const mis = () => MISIONES[S.m]; const reto = () => mis() && mis().retos[S.r];
   function hud() {
-    if (S.fin) { misEl.textContent = 'Juego terminado'; objEl.textContent = 'Luz completó su primer mes.'; }
+    if (S.fin) { misEl.textContent = 'Resultado del recorrido'; objEl.textContent = Object.keys(S.res).length === total ? 'Luz completó su primer mes.' : 'Quedan situaciones pendientes. Podés elegirlas en Misiones.'; }
     else { misEl.textContent = `Misión ${S.m + 1} de ${MISIONES.length} · ${mis().titulo}`; objEl.textContent = target ? `Llevá a Luz a: ${ESTACIONES[target].n}` : mis().objetivo; }
     ptsEl.textContent = `${pts()} puntos`;
     btnGo.hidden = !target || busy;
@@ -398,8 +398,8 @@ export function renderJuego(app, env) {
   function onArrive() { const r = reto(); if (r && r.at === target) openReto(r); }
 
   function speaker(q) { const p = QUIEN[q]; return h('div', { class: 'g-who' }, h('span', { class: 'g-ava', style: `background:${p.c}` }, p.n[0]), h('p', {}, h('strong', {}, p.n), h('span', {}, p.r))); }
-  function openDialog(...kids) { busy = true; walkPath = null; keys.clear(); joyV.x = joyV.z = 0; knob.style.transform = ''; dlg.replaceChildren(...kids); dlg.hidden = false; dlg.scrollTop = 0; app.classList.add('is-talking'); hud(); const f = dlg.querySelector('button'); if (f && !matchMedia('(pointer: coarse)').matches) f.focus({ preventScroll: true }); }
-  function closeDialog() { busy = false; dlg.hidden = true; app.classList.remove('is-talking'); hud(); }
+  function openDialog(...kids) { busy = true; walkPath = null; keys.clear(); joyV.x = joyV.z = 0; knob.style.transform = ''; dlg.replaceChildren(...kids.filter(k => k != null && k !== false)); dlg.hidden = false; dlg.scrollTop = 0; app.classList.add('is-talking'); stage.setShift(-0.22); stage.setLift(0.22); hud(); const f = dlg.querySelector('button'); if (f && !matchMedia('(pointer: coarse)').matches) f.focus({ preventScroll: true }); }
+  function closeDialog() { busy = false; dlg.hidden = true; app.classList.remove('is-talking'); stage.setShift(0); stage.setLift(0); hud(); }
 
   function showIntro() {
     const m = mis();
@@ -418,7 +418,7 @@ export function renderJuego(app, env) {
     const body = h('div', { class: 'g-body' }); const fb = h('div', { class: 'g-fb' });
     const done = (ok, choice, extra) => {
       S.res[r.id] = { ok }; save(); hud();
-      fb.replaceChildren(h('p', { class: `g-res ${ok ? 'is-ok' : 'is-bad'}` }, ok ? 'Correcto · +10' : 'No era esa'), extra || null, h('p', {}, r.exp), sourceBlock(r.src),
+      fb.replaceChildren(h('p', { class: `g-res ${ok ? 'is-ok' : 'is-bad'}` }, ok ? 'Correcto · +10' : 'No era esa'), extra || document.createTextNode(''), h('p', {}, r.exp), sourceBlock(r.src),
         h('div', { class: 'g-actions' }, h('a', { class: 'btn btn-small', href: r.link, onclick: advanceSaved }, 'Ver la animación'), h('button', { class: 'btn btn-primary', type: 'button', onclick: next }, 'Seguir')));
       react(r, ok, choice);
       requestAnimationFrame(() => fb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
@@ -486,9 +486,11 @@ export function renderJuego(app, env) {
   function showFinal() {
     clearTarget(); hud();
     const fails = MISIONES.flatMap(m => m.retos.filter(r => S.res[r.id] && !S.res[r.id].ok).map(r => ({ m, r })));
+    const pending = total - Object.keys(S.res).length;
     openDialog(h('p', { class: 'g-chip' }, 'Fin del primer mes'), h('h2', {}, `${pts()} de ${total * 10} puntos`),
       h('ul', { class: 'g-summary' }, MISIONES.map((m, i) => h('li', {}, h('span', {}, `${i + 1}. ${m.titulo}`), h('span', { class: 'g-stars' }, '★'.repeat(stars(m)) + '☆'.repeat(3 - stars(m)))))),
-      fails.length ? h('div', {}, h('p', { class: 'g-small' }, 'Para repasar:'), h('ul', { class: 'g-review' }, fails.map(({ r }) => h('li', {}, h('a', { href: r.link }, r.texto.length > 90 ? r.texto.slice(0, 88) + '…' : r.texto))))) : h('p', {}, 'Todas bien. Probá ahora con las consignas reales.'),
+      pending ? h('p', { class: 'g-small' }, `Te quedan ${pending} situaciones sin responder. Abrí Misiones para continuar.`) : null,
+      fails.length ? h('div', {}, h('p', { class: 'g-small' }, 'Para repasar:'), h('ul', { class: 'g-review' }, fails.map(({ r }) => h('li', {}, h('a', { href: r.link }, r.texto.length > 90 ? r.texto.slice(0, 88) + '…' : r.texto))))) : !pending ? h('p', {}, 'Todas bien. Probá ahora con las consignas reales.') : null,
       h('div', { class: 'g-actions' }, h('a', { class: 'btn', href: '#/parciales' }, 'Practicar los parciales'), h('button', { class: 'btn btn-primary', type: 'button', onclick: () => { S = fresh(); save(); startMission(0); } }, 'Jugar de nuevo')));
   }
 
