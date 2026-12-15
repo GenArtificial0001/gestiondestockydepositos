@@ -5,7 +5,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). V
 ## [0.2.2] - 2026-12-15
 
 ### Cambiado
-- El recuadro con las citas del paso, en el panel, lleva como título el nombre del paso (el mismo de la lista) en lugar de "Fuente del paso N".
+- El recuadro con las citas del paso, en el panel, lleva como título el número y el nombre del paso (igual que en la lista) en lugar de "Fuente del paso N".
 
 ## [0.2.1] - 2026-12-15
 
