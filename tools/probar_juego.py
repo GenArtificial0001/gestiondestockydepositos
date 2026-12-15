@@ -42,6 +42,21 @@ async def check_game(browser, base, mobile):
         answered = 0
         for mi, mission in enumerate(missions):
             await page.locator('.g-dialog').get_by_role('button', name='Empezar', exact=True).click()
+            if mi == 0:
+                start_x = await page.evaluate('__app.stage.world.getObjectByName("luz").position.x')
+                if mobile:
+                    assert await page.locator('.g-joy').is_visible()
+                    box = await page.locator('.g-joy').bounding_box()
+                    await page.mouse.move(box['x'] + box['width']/2, box['y'] + box['height']/2)
+                    await page.mouse.down()
+                    await page.mouse.move(box['x'] + box['width']/2 + 36, box['y'] + box['height']/2)
+                    await page.wait_for_timeout(500)
+                    await page.mouse.up()
+                else:
+                    await page.keyboard.down('ArrowRight')
+                    await page.wait_for_timeout(500)
+                    await page.keyboard.up('ArrowRight')
+                assert await page.evaluate('__app.stage.world.getObjectByName("luz").position.x') > start_x
             for ri, challenge in enumerate(mission['retos']):
                 # Si la estación cambia, Luz tiene que llegar caminando por el A*.
                 if await page.locator('.g-go').is_visible():
@@ -109,6 +124,32 @@ async def check_game(browser, base, mobile):
         await page.locator('.pagenav a[data-page="juego"]').click()
         await page.get_by_role('button', name='Empezar', exact=True).wait_for()
         assert 'Zonas de almacenamiento' in await page.locator('.g-dialog h2').inner_text()
+        # Los errores también deben mostrar explicación y permitir seguir.
+        for mi, ri in [(0, 0), (0, 1), (1, 0), (1, 3), (5, 3), (7, 0)]:
+            challenge = missions[mi]['retos'][ri]
+            await page.evaluate('(state) => localStorage.setItem("gsd-juego", JSON.stringify(state))',
+                                {'m': mi, 'r': ri, 'res': {}, 'fin': False})
+            await page.reload()
+            if ri == 0:
+                await page.get_by_role('button', name='Empezar', exact=True).click()
+            await page.locator('.g-go').click()
+            dialog = page.locator('.g-dialog')
+            await dialog.locator('.g-body').wait_for(timeout=30000)
+            if challenge['tipo'] == 'choice':
+                await dialog.locator('.g-opt').nth(0).click()
+            elif challenge['tipo'] == 'multi':
+                await dialog.get_by_role('button', name='Corregir', exact=True).click()
+            elif challenge['tipo'] == 'order':
+                for text in reversed(challenge['o']):
+                    await dialog.locator('.g-pool').get_by_role('button', name=text, exact=True).click()
+                await dialog.get_by_role('button', name='Corregir', exact=True).click()
+            else:
+                for row in challenge['o']:
+                    await dialog.get_by_role('button', name=f"{row['k']}: {1-row['ok']}", exact=True).click()
+                await dialog.get_by_role('button', name='Corregir', exact=True).click()
+            assert await dialog.locator('.g-res.is-bad').count() == 1, challenge['id']
+            await page.wait_for_timeout(2000)  # efectos correctivos, incluso después de un error
+            await dialog.get_by_role('button', name='Seguir', exact=True).click()
         # Datos de almacenamiento dañados no deben impedir abrir el juego.
         await page.evaluate("() => localStorage.setItem('gsd-juego', JSON.stringify({m:999,r:-5,res:null}))")
         await page.reload()
@@ -139,6 +180,18 @@ async def main():
             try:
                 await check_game(browser, base, False)
                 await check_game(browser, base, True)
+                # Un equipo sin WebGL recibe un aviso y enlaces para seguir estudiando.
+                fallback = await browser.new_page()
+                await fallback.add_init_script('''(() => {
+                    const original = HTMLCanvasElement.prototype.getContext;
+                    HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
+                        if (kind.startsWith('webgl')) return null;
+                        return original.call(this, kind, ...args);
+                    };
+                })()''')
+                await fallback.goto(base + '/#/juego')
+                await fallback.get_by_role('heading', name='El juego necesita gráficos 3D').wait_for()
+                await fallback.close()
             finally:
                 await browser.close()
     finally:

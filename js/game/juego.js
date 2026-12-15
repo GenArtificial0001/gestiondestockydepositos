@@ -66,6 +66,7 @@ export function renderJuego(app, env) {
   const W = {};                      // objetos del mundo
   let grid = null;
   let missionEpoch = 0;
+  let entranceReady = true;
   const chapter = { title: 'Juego', steps: [], view: [[-5, 10, 12], [-5, 0, 3]], setup: build, autostart: cc => cc.loop(update) };
   runner.ui = {}; runner.speed = 1; runner.load(chapter);
 
@@ -217,7 +218,7 @@ export function renderJuego(app, env) {
     // llegada al objetivo
     if (target && !busy && drawer.hidden) {
       const st = ESTACIONES[target]; const d = Math.hypot(st.p[0] - luz.position.x, st.p[1] - luz.position.z);
-      if (d < 1.1 && !arrived) { arrived = true; walkPath = null; luz.userData.rest(); onArrive(); }
+      if (d < 1.1 && !arrived && (mis().id !== 'entrada' || entranceReady)) { arrived = true; walkPath = null; luz.userData.rest(); onArrive(); }
     }
     // cámara que sigue a Luz
     const portrait = stageEl.clientWidth < stageEl.clientHeight;
@@ -295,12 +296,15 @@ export function renderJuego(app, env) {
     clearFx(); npcPaths.clear();
     W.npc.sofia.visible = false;
     const mid = MISIONES[i].id;
+    entranceReady = mid !== 'entrada';
     if (mid === 'entrada') {
+      W.carga = W.tergo = null;
       W.truck.position.set(-26, 0, 0); W.truck.rotation.y = -Math.PI / 2; W.npc.ruben.visible = false;
       c.path(W.truck, [[-14.55, 0]], 5, { reverse: true }).then(() => {
         if (!alive() || epoch !== missionEpoch) return; W.npc.ruben.visible = true; W.npc.ruben.position.set(-12.4, 0, 2.6); npcTo('ruben', -10.0, 2.4, st('entrada'));
         W.carga = M.palletLoad(8, { label: 'Ampicilina' }); W.carga.position.set(-9.4, 0, -0.9); W.fx.add(W.carga); c.pop(W.carga);
         W.tergo = M.box({ w: 0.5, h: 0.4, d: 0.45, color: '#f2f4f1', label: 'Figastrín' }); W.tergo.position.set(-8.4, 0.2, -1.4); W.fx.add(W.tergo); c.pop(W.tergo);
+        entranceReady = true;
       });
     } else {
       W.truck.position.set(-14.55, 0, 0); W.npc.ruben.visible = false;

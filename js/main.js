@@ -245,7 +245,19 @@ function route() {
   }
   if (parts[0] === 'parciales') { leavePlayer('parciales'); renderParciales(app, parts.slice(1)); return; }
   if (parts[0] === 'glosario') { leavePlayer('glosario'); renderGlosario(app, parts.slice(1)); return; }
-  if (parts[0] === 'juego') { leavePlayer('juego'); ensureStage(); renderJuego(app, { stage, runner, onLeave }); window.scrollTo(0, 0); return; }
+  if (parts[0] === 'juego') {
+    leavePlayer('juego');
+    try { ensureStage(); } catch (_) {
+      document.title = 'Juego de Luz | Entendiendo la Gestión de Stock y Depósitos';
+      app.className = 'view-page';
+      app.replaceChildren(h('section', { class: 'page' },
+        h('h1', {}, 'El juego necesita gráficos 3D'),
+        h('p', { class: 'lede' }, 'Este navegador no pudo iniciar WebGL. Probá abrir el juego en un navegador con gráficos 3D habilitados. Podés seguir estudiando con los parciales y el glosario.'),
+        h('div', { class: 'g-actions' }, h('a', { class: 'btn btn-primary', href: '#/parciales' }, 'Practicar los parciales'), h('a', { class: 'btn', href: '#/glosario' }, 'Abrir el glosario'))));
+      return;
+    }
+    renderJuego(app, { stage, runner, onLeave }); window.scrollTo(0, 0); return;
+  }
   if (parts[0] === 'buscar') { leavePlayer(null); renderBuscar(app, decodeURIComponent(parts.slice(1).join('/'))); return; }
   if (location.hash && location.hash !== '#/' && !location.hash.startsWith('#/')) { // anclas internas (#clases)
     if (app.className !== 'view-home') { renderHome(); const t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }
