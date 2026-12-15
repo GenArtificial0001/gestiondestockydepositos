@@ -188,7 +188,7 @@ function renderPlayer(kind, item, chIndex, stepIndex) {
           sourceBlock(s.src, { compact: true, max: 1 }),
           s.text ? h('p', { class: 'cap-x' }, s.src ? h('span', { class: 'cap-l' }, 'En palabras simples: ') : null, s.text) : null);
         cap.classList.add('is-on');
-        srcSlot.replaceChildren(h('h3', {}, `Fuente del paso ${i + 1}`), sourceBlock(s.src) || h('p', { class: 'src-none' }, 'Paso de repaso: junta lo visto en los pasos anteriores.'));
+        srcSlot.replaceChildren(h('h3', {}, s.title), sourceBlock(s.src) || h('p', { class: 'src-none' }, 'Paso de repaso: junta lo visto en los pasos anteriores.'));
         srcSlot.hidden = false;
         if (examBox) [...examBox.querySelectorAll('li')].forEach(li => li.classList.toggle('is-step', li.dataset.steps.split(' ').includes(String(i + 1))));
         try { history.replaceState(null, '', `${base}/${ci + 1}/${i + 1}`); } catch (_) { /* vista previa sin historial */ }
