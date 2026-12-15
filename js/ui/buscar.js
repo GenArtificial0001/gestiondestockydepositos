@@ -7,7 +7,7 @@ import { examItems, TIPO_CORTO } from './parciales.js';
 let INDEX = null;
 function buildIndex() {
   const idx = [];
-  TERMS.forEach(t => idx.push({ kind: 'Glosario', title: t.t, sub: t.cat, href: `#/glosario/${t.id}`, nt: norm([t.t, ...t.alias].join(' ')), nx: norm(t.x + ' ' + t.src.map(s => s.q || s.own).join(' ')), w: 3 }));
+  TERMS.forEach(t => idx.push({ kind: 'Glosario', title: t.t, sub: t.cat, href: `#/glosario/${t.id}`, nt: norm([t.t, ...t.alias].join(' ')), nx: norm([t.x, t.ej, t.vida, ...t.src.map(s => s.q || s.own)].filter(Boolean).join(' ')), w: 3 }));
   const addSteps = (owner, base, label) => owner.chapters.forEach((ch, ci) => {
     idx.push({ kind: 'Capítulo', title: ch.title, sub: `${label} · capítulo ${ci + 1}`, href: `${base}/${ci + 1}`, nt: norm(ch.title), nx: norm(ch.summary), w: 2 });
     ch.steps.forEach((st, si) => idx.push({ kind: 'Animación', title: st.title, sub: `${label} · ${ch.title} · paso ${si + 1}`, href: `${base}/${ci + 1}/${si + 1}`, nt: norm(st.title), nx: norm((st.text || '') + ' ' + (st.src || []).map(s => s.q || s.own).join(' ')), w: 1 }));

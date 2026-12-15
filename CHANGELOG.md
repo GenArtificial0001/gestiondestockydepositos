@@ -2,6 +2,16 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado semántico.
 
+## [0.2.1] - 2026-12-15
+
+### Agregado
+- **Controles flotantes en el celular** (pantallas de hasta 900 px): un botón fijo abajo a la derecha, con el número de paso, abre y cierra la barra con Anterior, Reproducir o Pausa, Siguiente, Reiniciar y Velocidad. Queda abierta mientras se usa y recuerda si estaba abierta. En pantallas de menos de 380 px los botones van sin texto. En escritorio siguen los controles del panel.
+- Glosario: "El barco del inventario" y sus cuatro rocas (fallas en planeación, errores en la determinación de la demanda, proveedores no confiables en lead times y calidad, fallas en comunicación), con palabras simples, un ejemplo en la farmacia y un ejemplo de la vida cotidiana. La diapositiva 8 sólo nombra las rocas: la explicación está marcada como propia. 107 términos en total.
+
+### Cambiado
+- Glosario: la barra de filtro es más compacta (las categorías pasan a una lista desplegable y el índice alfabético a una sola fila) y, al escribir, la página baja hasta el primer resultado, con su cita del PDF a la vista. Antes, con la barra fija de tres filas, el resultado quedaba debajo del borde de la pantalla.
+- En pantallas verticales la cámara abre el campo de visión para mostrar el mismo ancho que en escritorio, y la escena se dibuja más arriba para que el texto del paso no la tape.
+
 ## [0.2.0] - 2026-12-15
 
 Versión orientada a los parciales y a poder comprobar cada dato contra el PDF.

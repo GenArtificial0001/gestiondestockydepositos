@@ -14,6 +14,17 @@ let stage, runner;
 
 const pagenav = document.querySelector('.pagenav');
 
+// Controles flotantes para celular: un botón que abre y cierra la barra de reproducción
+const ICON = {
+  prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.6v14H6zM19 5v14L9.6 12z"/></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 5H18v14h-2.6zM5 5v14l9.4-7z"/></svg>',
+  play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg>',
+  reset: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 12a7.4 7.4 0 1 0 2.2-5.3"/><path d="M4.6 4.2v4.4H9"/></svg>',
+};
+let dockOpen = false;
+try { dockOpen = localStorage.getItem('gsd-dock') === '1'; } catch (_) { /* sin almacenamiento */ }
+
 function buildNav() {
   mountSearch(document.querySelector('.topsearch'));
   pagenav.append(h('a', { href: '#/parciales', 'data-page': 'parciales' }, 'Parciales'), h('a', { href: '#/glosario', 'data-page': 'glosario' }, 'Glosario'));
@@ -75,7 +86,7 @@ function renderHome() {
 
   ensureStage();
   stage.mount(heroStage);
-  stage.setShift(0.2);
+  stage.setShift(0.2); stage.setLift(0);
   runner.ui = { readPause };
   runner.load(ambient);
   stage.controls.autoRotate = !reduceMotion; stage.controls.autoRotateSpeed = 0.35;
@@ -98,6 +109,23 @@ function renderPlayer(kind, item, chIndex, stepIndex) {
   const btnReset = h('button', { class: 'btn btn-quiet', type: 'button' }, 'Reiniciar');
   const speed = h('button', { class: 'btn btn-quiet', type: 'button', 'aria-label': 'Velocidad' }, '1×');
   const progress = h('div', { class: 'progress' }, h('span'));
+  const dbtn = (icon, label, aria, cls = '') => h('button', { class: `dock-b ${cls}`, type: 'button', 'aria-label': aria || label },
+    h('span', { class: 'dock-i', html: icon }), h('span', { class: 'dock-l', 'aria-hidden': 'true' }, label));
+  const dPrev = dbtn(ICON.prev, 'Anterior', 'Paso anterior');
+  const dPlay = dbtn(ICON.play, 'Reproducir', 'Reproducir', 'dock-play');
+  const dNext = dbtn(ICON.next, 'Siguiente', 'Paso siguiente');
+  const dReset = dbtn(ICON.reset, 'Reiniciar', 'Reiniciar el capítulo');
+  const dSpeed = dbtn('1×', 'Velocidad', 'Velocidad: 1×', 'dock-speed');
+  const dockBar = h('div', { class: 'dock-bar', id: 'dock-bar', role: 'group', 'aria-label': 'Controles de la animación' }, dPrev, dPlay, dNext, dReset, dSpeed);
+  const fab = h('button', { class: 'dock-fab', type: 'button', 'aria-controls': 'dock-bar' }, h('span', { class: 'fab-n' }, '0/0'), h('span', { class: 'fab-l' }, 'controles'));
+  const dock = h('div', { class: 'dock' }, dockBar, fab);
+  const setDock = open => {
+    dockOpen = open; dock.classList.toggle('is-open', open); dockBar.inert = !open;
+    fab.setAttribute('aria-expanded', open ? 'true' : 'false'); fab.setAttribute('aria-label', open ? 'Ocultar controles' : 'Mostrar controles');
+    try { localStorage.setItem('gsd-dock', open ? '1' : '0'); } catch (_) { /* sin almacenamiento */ }
+  };
+  fab.onclick = () => setDock(!dockOpen);
+  setDock(dockOpen);
 
   const base = `#/${kind}/${kind === 'clase' ? item.n : item.id}`;
   const chapterNav = h('ol', { class: 'chapters' }, chapters.map((c, i) => h('li', { class: i === ci ? 'is-current' : '' },
@@ -136,11 +164,11 @@ function renderPlayer(kind, item, chIndex, stepIndex) {
     h('details', { class: 'all-chapters' }, h('summary', {}, 'Todos los capítulos'), chapterNav),
     temario);
 
-  app.append(h('div', { class: 'player' }, stageWrap, panel));
+  app.append(h('div', { class: 'player' }, stageWrap, panel), dock);
 
   ensureStage();
   stage.mount(stageWrap);
-  stage.setShift(0);
+  stage.setShift(0); stage.setLift(0.16);
   stage.controls.autoRotate = false; stage.controls.enableZoom = true;
 
   const caption = () => stage.caption;
@@ -170,15 +198,23 @@ function renderPlayer(kind, item, chIndex, stepIndex) {
         cap.classList.add('is-on'); srcSlot.hidden = true;
         if (examBox) [...examBox.querySelectorAll('li')].forEach(li => li.classList.remove('is-step'));
       }
-      btnPrev.disabled = i < 0; btnNext.disabled = i >= runner.steps.length - 1;
+      btnPrev.disabled = dPrev.disabled = i < 0; btnNext.disabled = dNext.disabled = i >= runner.steps.length - 1;
+      fab.firstChild.textContent = `${Math.max(0, i + 1)}/${runner.steps.length}`;
     },
-    onPlay(on) { btnPlay.textContent = on ? '❚❚ Pausa' : '▶ Reproducir'; btnPlay.setAttribute('aria-pressed', on ? 'true' : 'false'); },
+    onPlay(on) {
+      btnPlay.textContent = on ? '❚❚ Pausa' : '▶ Reproducir'; btnPlay.setAttribute('aria-pressed', on ? 'true' : 'false');
+      dPlay.firstChild.innerHTML = on ? ICON.pause : ICON.play; dPlay.lastChild.textContent = on ? 'Pausa' : 'Reproducir';
+      dPlay.setAttribute('aria-label', on ? 'Pausa' : 'Reproducir'); fab.classList.toggle('is-playing', on);
+    },
   };
-  btnPlay.onclick = () => (runner.playing ? runner.pause() : runner.play());
-  btnNext.onclick = () => { runner.pause(); runner.next(); };
-  btnPrev.onclick = () => { runner.pause(); runner.prev(); };
-  btnReset.onclick = () => runner.reset();
-  speed.onclick = () => { runner.speed = runner.speed === 1 ? 2 : runner.speed === 2 ? 0.5 : 1; speed.textContent = `${runner.speed === 0.5 ? '½' : runner.speed}×`; };
+  btnPlay.onclick = dPlay.onclick = () => (runner.playing ? runner.pause() : runner.play());
+  btnNext.onclick = dNext.onclick = () => { runner.pause(); runner.next(); };
+  btnPrev.onclick = dPrev.onclick = () => { runner.pause(); runner.prev(); };
+  btnReset.onclick = dReset.onclick = () => runner.reset();
+  speed.onclick = dSpeed.onclick = () => {
+    runner.speed = runner.speed === 1 ? 2 : runner.speed === 2 ? 0.5 : 1;
+    const t = `${runner.speed === 0.5 ? '½' : runner.speed}×`; speed.textContent = t; dSpeed.firstChild.textContent = t; dSpeed.setAttribute('aria-label', `Velocidad: ${t}`);
+  };
 
   runner.load(ch);
   if (ch.widget) ch.widget(widget, runner);

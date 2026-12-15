@@ -57,12 +57,19 @@ export class Stage {
   mount(container) { if (this.el.parentNode !== container) container.appendChild(this.el); this.resize(); }
   /** Corre el centro de la imagen hacia la derecha (fracción del ancho), para dejar lugar a un texto encima. */
   setShift(frac = 0) { this.shift = frac; this.resize(); }
+  /** En pantallas angostas sube el encuadre (fracción del alto) para que el texto del paso no tape la escena. */
+  setLift(frac = 0) { this.lift = frac; this.resize(); }
   resize() {
     const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1;
     this.renderer.setSize(w, h, false); this.labels.setSize(w, h);
-    this.camera.aspect = w / h;
+    const aspect = w / h; this.camera.aspect = aspect;
+    // Las escenas se encuadraron con una proporción de ~1,18 (escritorio). En pantallas verticales se abre el
+    // campo vertical para conservar el mismo ancho visible; si no, en el celular se cortan los costados.
+    const REF = 1.18, BASE = 40;
+    this.camera.fov = aspect >= REF ? BASE : Math.min(66, 2 * Math.atan(Math.tan(BASE * Math.PI / 360) * REF / aspect) * 180 / Math.PI);
     const s = (this.shift || 0) * (w > 900 ? 1 : 0);
-    if (s) this.camera.setViewOffset(w, h, -w * s, 0, w, h); else this.camera.clearViewOffset();
+    const l = (this.lift || 0) * (w <= 900 ? 1 : 0);
+    if (s || l) this.camera.setViewOffset(w, h, -w * s, h * l, w, h); else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
   }
   clear() {

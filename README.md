@@ -6,7 +6,7 @@ Web de estudio para la materia **Gestión de Stocks y Depósitos** (Tecnicatura 
 - Cada capítulo indica qué diapositivas cubre (ver `docs/mapa-diapositivas.md`).
 - **Cada paso muestra la diapositiva y la frase textual del PDF** de donde sale, separada de la explicación propia.
 - **Practicar los parciales**: 70 consignas reales (multiple choice, V/F, completar párrafos, situaciones, definiciones) con corrección, cita del PDF y enlace a la animación.
-- **Glosario** de 102 conceptos con fórmulas y **buscador** que lleva al paso animado.
+- **Glosario** de 107 conceptos con fórmulas y **buscador** que lleva al paso animado.
 - Sin paso de compilación: HTML, CSS y módulos de JavaScript. Three.js r170 y las fuentes están incluidos en el repositorio.
 
 ## Verla
@@ -25,6 +25,7 @@ python3 -m http.server 8000
 - Elegí una clase (casilleros 1 a 8 arriba) y un capítulo.
 - **Reproducir** recorre todos los pasos; **Siguiente** y **Anterior** avanzan de a uno. Teclado: flechas y barra espaciadora.
 - Arrastrá la escena para girarla; rueda o pellizco para acercar.
+- En el celular, los controles están en el botón flotante de abajo a la derecha (muestra el número de paso): tocalo para abrir o cerrar la barra.
 - Al pie de cada clase está el temario completo.
 - En el texto de cada paso, "Dice el PDF" es la cita textual (clase y diapositiva) y "En palabras simples" es nuestra explicación. Lo que no está en el PDF se marca así.
 - Arriba: **Buscar un concepto**, **Parciales** y **Glosario**. Cada paso tiene su enlace (`#/clase/N/C/S`) para compartirlo.

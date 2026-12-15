@@ -1,6 +1,6 @@
 # STATUS: estado del proyecto para continuar
 
-Documento de traspaso para otra persona o IA. Última actualización: 2026-12-15, versión 0.2.0.
+Documento de traspaso para otra persona o IA. Última actualización: 2026-12-15, versión 0.2.1.
 
 ## 1. Qué es y qué pidió el dueño
 
@@ -126,7 +126,7 @@ Decisiones de contenido que hay que respetar:
 - **Formato de una cita** (`step.src`, `item.src`, `term.src`): `{c, p, q}` es cita textual (c = clase `1`..`8`, `R` instructivo, `T` Tobar; p = diapositiva o página). `img: 1` = texto leído de una imagen de la diapositiva (no está como texto en el PDF, no se valida). `lay: 1` = diapositiva a dos columnas cuyo texto sale mezclado (clase 5 diapositivas 12 y 13). `{own}` = explicación o ejemplo propio, se muestra como "No está en el PDF".
 - El texto `text` de cada paso es **nuestra** explicación y se muestra con el rótulo "En palabras simples". La cita va arriba, separada. 325 pasos con cita o nota; los pasos de repaso ("Todo junto") no llevan.
 - **Parciales**: 6 exámenes y cuestionarios, 70 ítems. Transcriptos de fotos: el segundo examen tema 2 tiene el borde izquierdo cortado (texto reconstruido), el primer recuperatorio y el segundo examen tema 1 sólo tienen la página 2, y en el recuperatorio 2025 la opción c de la pregunta 5 está tapada. Las respuestas que no están textuales en el PDF llevan `dudosa` o `nota` y se muestran con "Ojo" o "Nota". Respuestas discutibles que conviene confirmar con el docente: primer examen 3E (cantidad a pedir y plazo de entrega), segundo examen 5-IV (sistema computarizado y gastos), "objetivo principal de la logística hospitalaria", 3-D del primer recuperatorio ("nivel de servicio" no está definido en el PDF) y los indicadores de dispensa (el PDF sólo los nombra).
-- **Glosario**: 102 términos. "Demanda" no tiene fórmula propia en el PDF: se aclara y se muestra dónde aparece como dato (Dm en el stock de seguridad, demanda no satisfecha en el stock neto). "Insumo" y "proveedor" no están definidos en el PDF; "cuarentena" no aparece como palabra (el PDF dice zona de no aptos).
+- **Glosario**: 107 términos. Campo opcional `vida` (ejemplo de la vida cotidiana); cuando está, `ej` se muestra como "En la farmacia". "Demanda" no tiene fórmula propia en el PDF: se aclara y se muestra dónde aparece como dato (Dm en el stock de seguridad, demanda no satisfecha en el stock neto). "Insumo" y "proveedor" no están definidos en el PDF; "cuarentena" no aparece como palabra (el PDF dice zona de no aptos).
 
 ## 5. Qué falta o se puede mejorar (priorizado)
 
@@ -146,7 +146,8 @@ Decisiones de contenido que hay que respetar:
 - Al saltar a un paso, la escena se reconstruye: si un paso deja animaciones continuas (`loop`), arrancan de nuevo.
 - La portada usa animación continua; con `prefers-reduced-motion` queda quieta.
 - La navegación superior en celulares muy angostos se desplaza en horizontal y el botón "Recepción" queda parcialmente oculto hasta desplazar.
-- En celular, el texto del paso (con la cita) ocupa hasta el 42 % de la escena; se puede desplazar dentro. Las citas completas están en el panel, en "Fuente del paso".
+- En celular, el texto del paso (con la cita) ocupa hasta el 42 % de la escena; se puede desplazar dentro. Las citas completas están en el panel, en "Fuente del paso". `Stage.resize` abre el campo de visión en pantallas verticales (proporción de referencia 1,18, tope 66°) y `setLift(0.16)` sube el encuadre en el reproductor; aun así, en algunas escenas anchas (gráfico de stock de la clase 1, capítulo 9) los rótulos de los bordes se cortan en el celular.
+- Controles en celular: barra flotante (`.dock`) en `main.js`; los controles del panel se ocultan por debajo de 900 px. El estado abierto o cerrado se guarda en `localStorage` (`gsd-dock`).
 - El puntaje del modo práctica dura lo que la pestaña abierta; no se guarda.
 - En la vista previa de Claude (artifact), la URL de la barra no refleja la ruta interna; los enlaces internos funcionan igual.
 

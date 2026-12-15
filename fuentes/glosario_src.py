@@ -1,8 +1,10 @@
 # Glosario: cada término con su explicación simple, la cita del PDF que la respalda y el paso animado donde se ve.
 from fuentes_src import Q, I, P, O
 
-def T(id, t, cat, x, src, link, alias=(), f=None, ej=None):
-    return {'id': id, 't': t, 'cat': cat, 'x': x, 'src': src, 'link': link, 'alias': list(alias), 'f': f, 'ej': ej}
+def T(id, t, cat, x, src, link, alias=(), f=None, ej=None, vida=None):
+    return {'id': id, 't': t, 'cat': cat, 'x': x, 'src': src, 'link': link, 'alias': list(alias), 'f': f, 'ej': ej, 'vida': vida}
+
+ROCAS = 'Imagen del barco: FALLAS EN PLANEACIÓN. ERRORES EN DETERMINACIÓN DE LA DEMANDA. PROVEEDORES NO CONFIABLES EN LEAD TIMES Y CALIDAD. FALLAS EN COMUNICACIÓN.'
 
 B, S, C, A, IND, TEC, LOG, PUB = ('Conceptos base', 'Tipos de stock', 'Compras y aprovisionamiento', 'Recepción y almacenamiento',
                                   'Indicadores y control', 'Información y tecnología', 'Logística y seguridad', 'Provisión pública')
@@ -25,6 +27,31 @@ G = [
  T('factores-controlables', 'Factores controlables', B, 'Los que dependen de la gestión interna: cantidad a pedir, fecha y costo del pedido, stock de seguridad, sistema de rotación, comunicación entre áreas, frecuencia de inventarios.', [Q('Factores Controlables Aquellos que dependen directamente de la gestión interna del servicio de farmacia o depósito.', c=1), Q('Cantidad a pedir Fecha de pedido Costo del pedido', c=1)], '#/clase/1/4/1'),
  T('factores-no-controlables', 'Factores no controlables', B, 'Los que la farmacia no maneja pero tiene que prever: demanda, plazo de entrega, eventos externos, caducidad, espacio y precios.', [Q('Demanda Plazo de entrega del proveedor Eventos externos Caducidad de los medicamentos. Espacio en el almacén Variabilidad de precios', c=1)], '#/clase/1/4/3'),
  T('costos', 'Costos de la gestión de stock', B, 'Siete costos: adquisición, almacenamiento, mantenimiento del stock, rotura o deterioro, quiebre de stock, financiero (capital inmovilizado) y administrativos.', [Q('1. Costo de adquisición • Precio directo de compra de medicamentos o insumos.', c=1), Q('6. Costo financiero (capital inmovilizado) • Dinero invertido en productos no utilizados.', c=1)], '#/clase/1/5/1', alias=['costo de adquisición', 'costo financiero', 'capital inmovilizado', 'costo de almacenamiento']),
+ # ---------------- el barco del inventario (clase 1, diapositiva 8): la imagen sólo nombra las rocas
+ T('barco-inventario', 'El barco del inventario', B, 'Una imagen de la clase 1. El agua es el nivel de stock y las rocas del fondo son los problemas de la gestión. Con mucha agua (mucho stock) el barco pasa por arriba y los problemas no se ven. Cuando se baja el stock, las rocas aparecen y hay que resolverlas en lugar de taparlas con más mercadería.',
+   [I(8, 'Imagen: un barco con el rótulo INVENTARIO sobre el agua; debajo, las rocas.', c=1), I(8, ROCAS, c=1), O('La diapositiva es sólo una imagen. La lectura "mucho stock tapa los problemas" es nuestra.')], '#/clase/1/2/1',
+   alias=['barco', 'rocas', 'inventario tapa los problemas', 'nivel del agua'],
+   vida='Una casa con la alacena repleta nunca se queda sin fideos, aunque nadie haga lista ni avise cuando algo se termina. Si un mes compran justo lo necesario, enseguida se nota quién no avisó y qué se calculó mal.'),
+ T('fallas-planeacion', 'Fallas en planeación', B, 'Comprar o reponer sin un plan: sin mirar cuánto se consume, sin calendario de pedidos y sin prever los cambios (temporadas, campañas, cirugías programadas). Para no quedarse sin nada se termina guardando de más "por las dudas", y eso es plata y espacio inmovilizados.',
+   [I(8, ROCAS, c=1), Q('Realizar una proyección de la evolución del consumo que permita establecer un programa de compras.', c=1), O('La diapositiva sólo nombra esta roca; la explicación y los ejemplos son nuestros.')], '#/clase/1/2/3',
+   alias=['falla de planeación', 'falta de planificación', 'planificación'],
+   ej='No anticipar que en invierno sube el consumo de antigripales y pedirlos tarde, o pedir sin fecha fija ni punto de pedido.',
+   vida='Ir al supermercado sin lista y sin mirar la heladera: traés tres paquetes de arroz que ya tenías y te olvidás la leche. Como nunca sabés qué falta, llenás la alacena "por las dudas".'),
+ T('errores-demanda', 'Errores en la determinación de la demanda', B, 'Calcular mal cuánto se va a necesitar. Si se calcula de menos, falta (rotura de stock); si se calcula de más, sobra, se vence y se pierde plata. Para cubrir el error se agranda el stock de seguridad.',
+   [I(8, ROCAS, c=1), Q('Demanda Cantidad de insumos o medicamentos que se necesitan para atender adecuadamente a los pacientes durante un período determinado.', c=5), O('La diapositiva sólo nombra esta roca; la explicación y los ejemplos son nuestros.')], '#/clase/1/2/3',
+   alias=['error de demanda', 'demanda mal calculada', 'pronóstico de la demanda'],
+   ej='Estimar el consumo de un antibiótico sin mirar el consumo histórico ni el brote que hay en la guardia.',
+   vida='Cocinar para un cumpleaños sin confirmar cuántos vienen: si calculaste para 10 y llegan 20, falta comida; si llegan 5, sobra y se tira.'),
+ T('proveedores-no-confiables', 'Proveedores no confiables en lead times y calidad', B, 'Lead time es el plazo de entrega: el tiempo que pasa desde que se hace el pedido hasta que la mercadería llega. Un proveedor no confiable a veces tarda mucho más de lo prometido o entrega productos con problemas (envase dañado, vencimiento corto, otra marca). Como no se sabe cuándo ni cómo va a llegar, se guarda más stock para cubrirse.',
+   [I(8, ROCAS, c=1), Q('Demanda Plazo de entrega del proveedor Eventos externos Caducidad de los medicamentos.', c=1), Q('El servicio de Farmacia debe evaluar periódicamente (al menos una vez al año) el comportamiento de sus proveedores.', c=2), O('La diapositiva sólo nombra esta roca; la explicación y los ejemplos son nuestros.')], '#/clase/1/2/3',
+   alias=['lead time', 'lead times', 'plazo de entrega', 'proveedor no confiable', 'calidad del proveedor'],
+   ej='Un laboratorio que promete entregar en 5 días y a veces tarda 15, o que manda ampollas con vencimiento a 6 meses.',
+   vida='Pedir la garrafa al repartidor del barrio: a veces llega en el día y a veces en una semana, y alguna vez vino con pérdida. Para no quedarte sin gas, terminás teniendo una garrafa de repuesto.'),
+ T('fallas-comunicacion', 'Fallas en comunicación', B, 'La información no llega a quien tiene que decidir: un servicio que no avisa que va a usar más, un depósito que no informa lo que se venció, una compra que nadie comunica. La farmacia se entera tarde y reacciona con pedidos urgentes o guardando de más.',
+   [I(8, ROCAS, c=1), Q('Stock de seguridad Sistema de rotación Comunicación eficaz entre áreas (Farmacia, Depósito, Servicios) Frecuencia de inventarios', c=1), Q('el personal de enfermería no comunica los nuevos requerimientos surgidos por un brote infeccioso.', c=1), O('La diapositiva 8 sólo nombra esta roca; la explicación y el ejemplo cotidiano son nuestros. El caso del brote es de la diapositiva 15.')], '#/clase/1/2/3',
+   alias=['falla de comunicación', 'comunicación entre áreas', 'comunicación eficaz'],
+   ej='El caso del Hospital Belgrano de la clase 1, donde enfermería no avisa de un brote infeccioso y la farmacia no aumenta el pedido.',
+   vida='En casa alguien usa el último paquete de yerba y no avisa. El que hace las compras no se entera y a la mañana siguiente no hay mate. Para que no pase, se compran dos paquetes de más.'),
  T('abc', 'Clasificación ABC', B, 'Ordena los artículos por cuánto pesan en el gasto. A: pocos artículos y la mayor parte del gasto (70 a 80 %), se vigilan más. C: muchos artículos y poco gasto.', [I(23, 'Técnica ABC: Es un sistema de clasificación de los artículos con objeto de realizar un seguimiento más estrecho de las existencias.', c=1), Q('GRUPO A: Sus existencias representan un % Pequeño respecto al total de medicamentos pero suponen la mayor parte del gasto (70%‐80%).', c=1)], '#/clase/1/7/1', alias=['pareto', 'grupo A', 'técnica ABC']),
  # ---------------- tipos de stock
  T('stock-activo', 'Stock activo', S, 'Lo que hace falta tener para cubrir la demanda de un período.', [Q('STOCK ACTIVO: Cantidad de existencias que debe tener una farmacia en su depósito para satisfacer la demanda en un periodo determinado de tiempo.', c=1)], '#/clase/1/9/2'),
