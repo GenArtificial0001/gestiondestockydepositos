@@ -1,0 +1,127 @@
+"""Recorre las 29 situaciones, persistencia y regreso a clases en desktop y móvil.
+
+Uso: CHROME_BIN=/ruta/chrome python3 tools/probar_juego.py
+Requiere pip install playwright. Las capturas quedan en capturas/juego/.
+"""
+import asyncio
+import functools
+import http.server
+import json
+import os
+from pathlib import Path
+import shutil
+import threading
+
+from playwright.async_api import async_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / 'capturas' / 'juego'
+
+
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+async def check_game(browser, base, mobile):
+    label = 'celular' if mobile else 'escritorio'
+    context = await browser.new_context(
+        viewport={'width': 390 if mobile else 1440, 'height': 844 if mobile else 900},
+        is_mobile=mobile, has_touch=mobile, device_scale_factor=1,
+    )
+    page = await context.new_page()
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
+    try:
+        await page.goto(base + '/#/juego')
+        await page.wait_for_function('window.__app && window.__app.runner')
+        missions = await page.evaluate("async () => (await import('./js/content/juego.js')).MISIONES")
+        await page.locator('.g-dialog').get_by_role('button', name='Empezar', exact=True).wait_for()
+        await page.screenshot(path=str(OUT / f'{label}-inicio.png'))
+        answered = 0
+        for mi, mission in enumerate(missions):
+            await page.locator('.g-dialog').get_by_role('button', name='Empezar', exact=True).click()
+            for ri, challenge in enumerate(mission['retos']):
+                # Si la estación cambia, Luz tiene que llegar caminando por el A*.
+                if await page.locator('.g-go').is_visible():
+                    await page.locator('.g-go').click()
+                dialog = page.locator('.g-dialog')
+                await dialog.locator('.g-body').wait_for(timeout=30000)
+                await page.wait_for_function(
+                    '(text) => document.querySelector(".g-dialog .g-txt")?.textContent === text',
+                    arg=challenge['texto'], timeout=30000,
+                )
+                if challenge['tipo'] == 'choice':
+                    await dialog.locator('.g-opt').nth(challenge['ok']).click()
+                elif challenge['tipo'] == 'multi':
+                    for index in challenge['ok']:
+                        await dialog.locator('.g-opt').nth(index).click()
+                    await dialog.get_by_role('button', name='Corregir', exact=True).click()
+                elif challenge['tipo'] == 'order':
+                    for text in challenge['o']:
+                        await dialog.locator('.g-pool').get_by_role('button', name=text, exact=True).click()
+                    await dialog.get_by_role('button', name='Corregir', exact=True).click()
+                elif challenge['tipo'] == 'remito':
+                    for row in challenge['o']:
+                        await dialog.get_by_role('button', name=f"{row['k']}: {row['ok']}", exact=True).click()
+                    await dialog.get_by_role('button', name='Corregir', exact=True).click()
+                else:
+                    raise AssertionError(f"Tipo desconocido: {challenge['tipo']}")
+                assert await dialog.locator('.g-res.is-ok').count() == 1, challenge['id']
+                assert await dialog.locator('.src-block').count() > 0, challenge['id']
+                answered += 1
+                print(f'{label}: {answered}/29 {challenge["id"]}', flush=True)
+                if ri == 0:
+                    await page.screenshot(path=str(OUT / f'{label}-mision-{mi+1}.png'))
+                await dialog.get_by_role('button', name='Seguir', exact=True).click()
+            if mi < len(missions) - 1:
+                await page.get_by_role('button', name='Siguiente misión', exact=True).click()
+        await page.get_by_role('button', name='Ver el resultado', exact=True).click()
+        assert '290 de 290' in await page.locator('.g-dialog h2').inner_text()
+        await page.screenshot(path=str(OUT / f'{label}-final.png'))
+        await page.reload()
+        await page.get_by_role('button', name='Jugar de nuevo', exact=True).wait_for()
+        assert '290 de 290' in await page.locator('.g-dialog h2').inner_text()
+        assert await page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Desborde horizontal'
+        # El Runner y OrbitControls vuelven a funcionar después de abandonar el juego.
+        await page.locator('.classnav a[data-n="1"]').click()
+        await page.wait_for_function('__app.runner.steps.length > 0')
+        assert await page.evaluate('__app.stage.controls.enabled')
+        await page.evaluate('() => { __app.runner.speed = 100; __app.runner.next(); }')
+        await page.wait_for_function('__app.runner.doneIndex === 0', timeout=15000)
+        await page.locator('.pagenav a[data-page="juego"]').click()
+        await page.get_by_role('button', name='Jugar de nuevo', exact=True).wait_for()
+        assert not errors, errors
+        print(json.dumps({'viewport': label, 'situaciones': answered, 'errores': errors}, ensure_ascii=False), flush=True)
+    except BaseException:
+        await page.screenshot(path=str(OUT / f'{label}-error.png'))
+        print('ERRORS', json.dumps(errors), flush=True)
+        print((await page.locator('body').inner_text())[-4000:], flush=True)
+        raise
+    finally:
+        await context.close()
+
+
+async def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(QuietHandler, directory=str(ROOT)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f'http://127.0.0.1:{server.server_port}'
+    try:
+        async with async_playwright() as playwright:
+            executable = os.environ.get('CHROME_BIN') or shutil.which('google-chrome') or shutil.which('chromium')
+            browser = await playwright.chromium.launch(executable_path=executable, args=[
+                '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+            ])
+            try:
+                await check_game(browser, base, False)
+                await check_game(browser, base, True)
+            finally:
+                await browser.close()
+    finally:
+        server.shutdown()
+
+
+if __name__ == '__main__':
+    asyncio.run(main())
