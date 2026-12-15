@@ -1,12 +1,13 @@
 # Recorre capítulos, salta al último paso (o a todos), junta errores y capturas.
-import sys, asyncio, json
+import sys, asyncio, json, os, shutil
 from playwright.async_api import async_playwright
 routes = sys.argv[1].split(',')
 outdir = sys.argv[2]
 mode = sys.argv[3] if len(sys.argv) > 3 else 'last'
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+        exe = os.environ.get('CHROME_BIN') or shutil.which('google-chrome') or shutil.which('chromium')
+        b = await p.chromium.launch(executable_path=exe, args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         pg = await b.new_page(viewport={'width': 1440, 'height': 860})
         errs = []
         pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
@@ -32,4 +33,6 @@ async def main():
             report[r] = {'steps': n, 'errors': [e for e in errs if 'favicon' not in e][:6]}
         print(json.dumps(report, ensure_ascii=False, indent=0))
         await b.close()
+        if any(r['errors'] for r in report.values()):
+            raise SystemExit(1)
 asyncio.run(main())

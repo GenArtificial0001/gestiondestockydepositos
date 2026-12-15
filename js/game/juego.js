@@ -21,7 +21,14 @@ const ZONAS = {
 
 const fresh = () => ({ m: 0, r: 0, res: {}, intro: true, fin: false });
 let S = fresh();
-try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s && typeof s.m === 'number') S = { ...fresh(), ...s }; } catch (_) { /* sin almacenamiento */ }
+try {
+  const s = JSON.parse(localStorage.getItem(SAVE) || 'null');
+  if (s && Number.isInteger(s.m) && s.m >= 0 && s.m < MISIONES.length) {
+    const ids = new Set(MISIONES.flatMap(m => m.retos.map(r => r.id)));
+    S = { ...fresh(), m: s.m, r: Math.max(0, Math.min(MISIONES[s.m].retos.length, Number.isInteger(s.r) ? s.r : 0)), fin: s.fin === true,
+      res: Object.fromEntries(Object.entries(s.res || {}).filter(([id, r]) => ids.has(id) && r && typeof r.ok === 'boolean')) };
+  }
+} catch (_) { /* una partida dañada se reinicia sin bloquear el juego */ }
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (_) { /* sin almacenamiento */ } };
 const pts = () => Object.values(S.res).filter(r => r.ok).length * 10;
 const total = MISIONES.reduce((n, m) => n + m.retos.length, 0);
@@ -31,21 +38,25 @@ export function renderJuego(app, env) {
   document.title = 'Juego: el primer mes de Luz | Entendiendo la Gestión de Stock y Depósitos';
   app.className = 'view-game'; app.innerHTML = '';
   const ac = new AbortController(); const sig = { signal: ac.signal };
-  env.onLeave(() => { ac.abort(); stage.controls.enabled = true; });
+  env.onLeave(() => {
+    ac.abort(); clearTimeout(hintTimer); stage.controls.enabled = true;
+    // También se sale a páginas sin escena: hay que invalidar efectos pendientes.
+    runner.gen++; runner.tweens = []; runner.loops = [];
+  });
 
   // ------------------------------------------------------------------ interfaz
   const stageEl = h('div', { class: 'game-stage' });
   const misEl = h('p', { class: 'g-mis' }), objEl = h('p', { class: 'g-obj' }), ptsEl = h('p', { class: 'g-pts', 'aria-live': 'polite' });
   const btnMenu = h('button', { class: 'btn btn-small', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'g-drawer' }, 'Misiones');
   const top = h('header', { class: 'g-top' }, h('div', { class: 'g-top-t' }, misEl, objEl), ptsEl, btnMenu);
-  const dlg = h('section', { class: 'g-dialog', 'aria-live': 'polite', hidden: true });
+  const dlg = h('section', { class: 'g-dialog', role: 'dialog', 'aria-label': 'Situación de la misión', 'aria-live': 'polite', hidden: true });
   const knob = h('span', { class: 'g-knob' });
   const joy = h('div', { class: 'g-joy', 'aria-hidden': 'true' }, knob);
   const btnGo = h('button', { class: 'g-go', type: 'button' }, 'Ir al objetivo');
   const drawer = h('aside', { class: 'g-drawer', id: 'g-drawer', hidden: true, 'aria-label': 'Misiones' });
   const hint = h('p', { class: 'g-hint' }, matchMedia('(pointer: coarse)').matches ? 'Mové a Luz con el círculo de abajo o tocá el piso.' : 'Mové a Luz con las flechas o W A S D, o hacé clic en el piso.');
   app.append(h('div', { class: 'game' }, stageEl, top, hint, dlg, joy, btnGo, drawer));
-  setTimeout(() => hint.classList.add('is-gone'), 6000);
+  const hintTimer = setTimeout(() => hint.classList.add('is-gone'), 6000);
 
   stage.mount(stageEl); stage.setShift(0); stage.setLift(0);
   stage.controls.enabled = false; stage.controls.autoRotate = false;
@@ -54,6 +65,7 @@ export function renderJuego(app, env) {
   let c = null;                      // contexto de animación del runner
   const W = {};                      // objetos del mundo
   let grid = null;
+  let missionEpoch = 0;
   const chapter = { title: 'Juego', steps: [], view: [[-5, 10, 12], [-5, 0, 3]], setup: build, autostart: cc => cc.loop(update) };
   runner.ui = {}; runner.speed = 1; runner.load(chapter);
 
@@ -184,16 +196,16 @@ export function renderJuego(app, env) {
   function update(dt) {
     const luz = W.luz; if (!luz) return;
     let mx = 0, mz = 0;
-    if (!busy) {
+    if (!busy && drawer.hidden) {
       if (keys.has('ArrowLeft') || keys.has('a')) mx -= 1; if (keys.has('ArrowRight') || keys.has('d')) mx += 1;
       if (keys.has('ArrowUp') || keys.has('w')) mz -= 1; if (keys.has('ArrowDown') || keys.has('s')) mz += 1;
       mx += joyV.x; mz += joyV.z;
     }
     const mag = Math.hypot(mx, mz);
     if (mag > 0.15) { walkPath = null; step(luz, mx / Math.max(1, mag), mz / Math.max(1, mag), dt); }
-    else if (walkPath && walkPath.length) {
+    else if (!busy && drawer.hidden && walkPath && walkPath.length) {
       const [tx, tz] = walkPath[0]; const dx = tx - luz.position.x, dz = tz - luz.position.z; const d = Math.hypot(dx, dz);
-      if (d < 0.12) walkPath.shift(); else step(luz, dx / d, dz / d, dt, true);
+      if (d < 0.12) walkPath.shift(); else step(luz, dx / d, dz / d, dt, true, d);
       if (!walkPath.length) { walkPath = null; luz.userData.rest(); }
     } else luz.userData.rest();
     // NPC que caminan a su lugar
@@ -203,7 +215,7 @@ export function renderJuego(app, env) {
       if (d < 0.12) path.shift(); else { const s = Math.min(d, 2.4 * dt); p.position.x += dx / d * s; p.position.z += dz / d * s; turn(p, Math.atan2(dx, dz), dt); p.userData._w = (p.userData._w || 0) + s; p.userData.walk(p.userData._w); }
     }
     // llegada al objetivo
-    if (target && !busy) {
+    if (target && !busy && drawer.hidden) {
       const st = ESTACIONES[target]; const d = Math.hypot(st.p[0] - luz.position.x, st.p[1] - luz.position.z);
       if (d < 1.1 && !arrived) { arrived = true; walkPath = null; luz.userData.rest(); onArrive(); }
     }
@@ -215,8 +227,8 @@ export function renderJuego(app, env) {
     tmp.copy(luz.position); tmp.y += 0.9; stage.controls.target.lerp(tmp, k);
     if (W.beacon.visible) { W.beaconCone.position.y = 2.9 + Math.sin(performance.now() / 260) * 0.18; W.beaconCone.rotation.y += dt * 1.5; }
   }
-  function step(p, dx, dz, dt, auto) {
-    const s = SPEED * dt; const nx = p.position.x + dx * s, nz = p.position.z + dz * s;
+  function step(p, dx, dz, dt, auto, distance = Infinity) {
+    const s = Math.min(SPEED * dt, distance); const nx = p.position.x + dx * s, nz = p.position.z + dz * s;
     let moved = false;
     if (auto || freeAt(nx, nz)) { p.position.x = nx; p.position.z = nz; moved = true; }
     else if (freeAt(nx, p.position.z)) { p.position.x = nx; moved = true; }
@@ -271,20 +283,22 @@ export function renderJuego(app, env) {
   function clearFx() { c.clearTags('.g-fx'); while (W.fx.children.length) W.fx.remove(W.fx.children[0]); c.clearMetrics(); }
   // vuelo en arco hasta un punto del mundo
   function fly(obj, [x, y, z], dur = 1) {
-    if (obj.parent !== c.world) c.world.attach(obj);
+    // W.fx tiene transformación identidad; conservar allí los objetos permite limpiarlos.
+    if (obj.parent !== W.fx) W.fx.attach(obj);
     const p0 = obj.position.clone(); const arc = 1.2 + Math.hypot(x - p0.x, z - p0.z) * 0.08;
     return c.tween(dur, e => { obj.position.set(p0.x + (x - p0.x) * e, p0.y + (y - p0.y) * e + arc * 4 * e * (1 - e), p0.z + (z - p0.z) * e); });
   }
   const st = id => ESTACIONES[id].p;
 
   async function prepMission(i) {
+    const epoch = missionEpoch;
     clearFx(); npcPaths.clear();
     W.npc.sofia.visible = false;
     const mid = MISIONES[i].id;
     if (mid === 'entrada') {
       W.truck.position.set(-26, 0, 0); W.truck.rotation.y = -Math.PI / 2; W.npc.ruben.visible = false;
       c.path(W.truck, [[-14.55, 0]], 5, { reverse: true }).then(() => {
-        if (!alive()) return; W.npc.ruben.visible = true; W.npc.ruben.position.set(-12.4, 0, 2.6); npcTo('ruben', -10.0, 2.4, st('entrada'));
+        if (!alive() || epoch !== missionEpoch) return; W.npc.ruben.visible = true; W.npc.ruben.position.set(-12.4, 0, 2.6); npcTo('ruben', -10.0, 2.4, st('entrada'));
         W.carga = M.palletLoad(8, { label: 'Ampicilina' }); W.carga.position.set(-9.4, 0, -0.9); W.fx.add(W.carga); c.pop(W.carga);
         W.tergo = M.box({ w: 0.5, h: 0.4, d: 0.45, color: '#f2f4f1', label: 'Figastrín' }); W.tergo.position.set(-8.4, 0.2, -1.4); W.fx.add(W.tergo); c.pop(W.tergo);
       });
@@ -310,38 +324,41 @@ export function renderJuego(app, env) {
     if (r.metrica) { c.metric(r.metrica[0], r.metrica[1], '?', 'info'); }
   }
   async function react(r, ok, choice) {
-    if (!alive()) return;
+    const epoch = missionEpoch;
+    const current = () => alive() && epoch === missionEpoch;
+    if (!current()) return;
     const s = st(r.at);
     if (r.id === 'norgreen' && W.carga) {
-      if (choice === 0) { const bx = W.carga.userData.boxes.slice(4); for (const [k, b] of bx.entries()) { c.world.attach(b); fly(b, [-8.4 + k * 0.6, 0.18, 0.8], 0.7); c.tint(b, C.red, 0.35); } ftag([-7.6, 0, 0.8], 'Nunca en el piso', 'bad', { y: 0.9 }); }
+      if (choice === 0) { const bx = W.carga.userData.boxes.slice(4); for (const [k, b] of bx.entries()) { W.fx.attach(b); fly(b, [-8.4 + k * 0.6, 0.18, 0.8], 0.7); c.tint(b, C.red, 0.35); } ftag([-7.6, 0, 0.8], 'Nunca en el piso', 'bad', { y: 0.9 }); }
       if (choice === 2) ftag(W.carga, 'Primero hay que mirar la orden de compra', 'bad', { y: 1.8 });
       const oc = M.doc('Orden de compra'), re = M.doc('Remito', { color: C.purple }); oc.position.set(s[0] - 0.5, 2.6, s[1] + 0.2); re.position.set(s[0] + 0.5, 2.6, s[1] + 0.2); W.fx.add(oc, re); c.pop(oc); c.pop(re);
       ftag([s[0], 3.4, s[1] + 0.2], 'Remito = orden de compra', 'ok', { y: 0 });
-      await c.wait(0.6); if (alive()) c.path(W.carga, [[-5.6, -0.6]], 2.2, { face: false });
+      await c.wait(0.6); if (current()) c.path(W.carga, [[-5.6, -0.6]], 2.2, { face: false });
     }
     if (r.id === 'figastrin' && W.tergo) {
-      if (ok) { await fly(W.tergo, [-5.3, 1.1, -5.9], 1.1); if (alive()) ftag(W.tergo, 'Separado e identificado hasta evaluarlo', 'cold', { y: 0.7 }); }
-      else { await fly(W.tergo, [1.5, 1.05, -1.15], 1.1); if (alive()) { ftag(W.tergo, 'Se rompió la cadena de frío', 'bad', { y: 0.7 }); await c.wait(1.2); if (alive()) { await fly(W.tergo, [-5.3, 1.1, -5.9], 1.1); ftag(W.tergo, 'Va a la heladera, separado', 'cold', { y: 0.7 }); } } }
+      if (ok) { await fly(W.tergo, [-5.3, 1.1, -5.9], 1.1); if (current()) ftag(W.tergo, 'Separado e identificado hasta evaluarlo', 'cold', { y: 0.7 }); }
+      else { await fly(W.tergo, [1.5, 1.05, -1.15], 1.1); if (current()) { ftag(W.tergo, 'Se rompió la cadena de frío', 'bad', { y: 0.7 }); await c.wait(1.2); if (current()) { await fly(W.tergo, [-5.3, 1.1, -5.9], 1.1); ftag(W.tergo, 'Va a la heladera, separado', 'cold', { y: 0.7 }); } } }
     }
     if (r.fx === 'zona' && W.item) {
+      const item = W.item;
       const right = r.zonas[r.ok], chosen = r.zonas[choice];
       c.clearTags(el => el.classList.contains('g-fx') && el.textContent === r.item);
-      await fly(W.item, ZONAS[chosen].p, 1.1);
-      if (!alive()) return;
-      if (ok) ftag(W.item, `${ZONAS[right].n}: correcto`, 'ok', { y: 0.8 });
-      else { const t = ftag(W.item, 'No va acá', 'bad', { y: 0.8 }); await c.wait(1); if (!alive()) return; c.untag(t); await fly(W.item, ZONAS[right].p, 1.1); if (alive()) ftag(W.item, `Va en ${ZONAS[right].n.toLowerCase()}`, 'ok', { y: 0.8 }); }
+      await fly(item, ZONAS[chosen].p, 1.1);
+      if (!current()) return;
+      if (ok) ftag(item, `${ZONAS[right].n}: correcto`, 'ok', { y: 0.8 });
+      else { const t = ftag(item, 'No va acá', 'bad', { y: 0.8 }); await c.wait(1); if (!current()) return; c.untag(t); await fly(item, ZONAS[right].p, 1.1); if (current()) ftag(item, `Va en ${ZONAS[right].n.toLowerCase()}`, 'ok', { y: 0.8 }); }
     }
     if (r.fx === 'inspeccion') {
       ftag(W.ventana, 'Sol directo: falta cortina', 'bad', { y: 1.0 }); ftag(W.sandwich, 'No se come en el depósito', 'bad', { y: 0.6 }); ftag(W.pared, 'Falta espacio contra la pared', 'bad', { y: 0.8 });
       ftag(W.termTxt, 'Menos de 30 °C: bien', 'ok', { y: 0.5 });
-      await c.wait(2.2); if (!alive()) return;
+      await c.wait(2.2); if (!current()) return;
       const cur = M.curtain(2.1, 1.3); cur.position.set(5.4, 1.7, -6.76); W.fx.add(cur); c.pop(cur); W.sol.visible = false;
       c.vanish(W.sandwich); c.to(W.pared, { z: -6.0 }, 0.8);
     }
     if (r.fx === 'fefo') {
-      const sal = ZONAS.salida.p; await fly(W.lotB, sal, 1.3); if (alive()) ftag(W.lotB, 'FEFO: sale el que vence antes', 'ok', { y: 0.7 });
+      const sal = ZONAS.salida.p; await fly(W.lotB, sal, 1.3); if (current()) ftag(W.lotB, 'FEFO: sale el que vence antes', 'ok', { y: 0.7 });
     }
-    if (r.fx === 'heladera') { const f = c.o.fridges[1]; ftag(f, ok ? 'Registrado, avisado y separado' : 'Hay que registrar y avisar', ok ? 'ok' : 'bad', { y: 2.8 }); await c.wait(1.5); if (alive() && f.userData.setTemp) f.userData.setTemp(5); }
+    if (r.fx === 'heladera') { const f = c.o.fridges[1]; ftag(f, ok ? 'Registrado, avisado y separado' : 'Hay que registrar y avisar', ok ? 'ok' : 'bad', { y: 2.8 }); await c.wait(1.5); if (current() && f.userData.setTemp) f.userData.setTemp(5); }
     if (r.fx === 'stock') { ftag(c.o.racks[1], 'Neto: 40 − 50 = −10', 'bad', { y: 3.5 }); ftag(c.o.racks[1], 'Disponible: 40 + 100 − 50 = 90', 'ok', { y: 4.1 }); }
     if (r.fx === 'devolucion') ftag([s[0] - 0.8, 0, s[1] + 1.2], 'Stock sobrante', 'warn', { y: 2.0 });
     if (r.metrica) c.metric(r.metrica[0], r.metrica[1], r.metrica[2], ok ? 'ok' : 'info');
@@ -366,14 +383,18 @@ export function renderJuego(app, env) {
   function clearTarget() { target = null; W.beacon.visible = false; hud(); }
 
   function startMission(i, fromIntro = true) {
-    S.m = i; if (fromIntro) S.r = 0; S.fin = false; save();
+    missionEpoch++; walkPath = null; keys.clear();
+    S.m = i;
+    if (fromIntro) { S.r = 0; MISIONES[i].retos.forEach(r => delete S.res[r.id]); }
+    S.fin = false; save();
     prepMission(i); clearTarget();
-    if (S.r === 0) showIntro(); else setTarget(reto().at);
+    if (S.r >= mis().retos.length) missionEnd();
+    else if (S.r === 0) showIntro(); else setTarget(reto().at);
   }
   function onArrive() { const r = reto(); if (r && r.at === target) openReto(r); }
 
   function speaker(q) { const p = QUIEN[q]; return h('div', { class: 'g-who' }, h('span', { class: 'g-ava', style: `background:${p.c}` }, p.n[0]), h('p', {}, h('strong', {}, p.n), h('span', {}, p.r))); }
-  function openDialog(...kids) { busy = true; keys.clear(); joyV.x = joyV.z = 0; dlg.replaceChildren(...kids); dlg.hidden = false; dlg.scrollTop = 0; app.classList.add('is-talking'); hud(); const f = dlg.querySelector('button'); if (f && !matchMedia('(pointer: coarse)').matches) f.focus({ preventScroll: true }); }
+  function openDialog(...kids) { busy = true; walkPath = null; keys.clear(); joyV.x = joyV.z = 0; knob.style.transform = ''; dlg.replaceChildren(...kids); dlg.hidden = false; dlg.scrollTop = 0; app.classList.add('is-talking'); hud(); const f = dlg.querySelector('button'); if (f && !matchMedia('(pointer: coarse)').matches) f.focus({ preventScroll: true }); }
   function closeDialog() { busy = false; dlg.hidden = true; app.classList.remove('is-talking'); hud(); }
 
   function showIntro() {
@@ -388,6 +409,7 @@ export function renderJuego(app, env) {
     const npc = W.npc[r.quien]; if (npc) faceTo(npc, W.luz.position.x, W.luz.position.z);
     if (npc) faceTo(W.luz, npc.position.x, npc.position.z);
     const head = [h('p', { class: 'g-chip' }, `Misión ${S.m + 1} · ${mis().titulo} · situación ${S.r + 1} de ${mis().retos.length}`), speaker(r.quien), h('p', { class: 'g-txt' }, r.texto),
+      r.src.some(s => /propuesta/i.test(s.own || '')) ? h('p', { class: 'g-small' }, 'Respuesta propuesta a partir del material. La decisión final corresponde al farmacéutico.') : null,
       r.examen ? h('p', { class: 'g-exam' }, 'Viene de: ', h('a', { href: r.examen.h }, r.examen.l)) : null];
     const body = h('div', { class: 'g-body' }); const fb = h('div', { class: 'g-fb' });
     const done = (ok, choice, extra) => {

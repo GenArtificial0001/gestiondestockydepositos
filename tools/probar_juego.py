@@ -92,6 +92,28 @@ async def check_game(browser, base, mobile):
         await page.wait_for_function('__app.runner.doneIndex === 0', timeout=15000)
         await page.locator('.pagenav a[data-page="juego"]').click()
         await page.get_by_role('button', name='Jugar de nuevo', exact=True).wait_for()
+        # Una recarga justo entre misiones debe restaurar el cierre, sin índice inválido.
+        await page.evaluate("() => localStorage.setItem('gsd-juego', JSON.stringify({m:0,r:2,res:{norgreen:{ok:true},figastrin:{ok:true}},fin:false}))")
+        await page.reload()
+        await page.get_by_role('button', name='Siguiente misión', exact=True).wait_for()
+        assert '2 de 2 bien' in await page.locator('.g-score').inner_text()
+        # Retomar una misión a medio camino y salir a una animación.
+        await page.evaluate("() => localStorage.setItem('gsd-juego', JSON.stringify({m:0,r:1,res:{norgreen:{ok:true}},fin:false}))")
+        await page.reload()
+        await page.locator('.g-go').click()
+        await page.locator('.g-dialog .g-body').wait_for(timeout=30000)
+        await page.locator('.g-dialog .g-opt').nth(1).click()
+        await page.get_by_role('link', name='Ver la animación', exact=True).click()
+        await page.wait_for_function('__app.runner.steps.length > 0')
+        assert await page.evaluate('__app.stage.controls.enabled')
+        await page.locator('.pagenav a[data-page="juego"]').click()
+        await page.get_by_role('button', name='Empezar', exact=True).wait_for()
+        assert 'Zonas de almacenamiento' in await page.locator('.g-dialog h2').inner_text()
+        # Datos de almacenamiento dañados no deben impedir abrir el juego.
+        await page.evaluate("() => localStorage.setItem('gsd-juego', JSON.stringify({m:999,r:-5,res:null}))")
+        await page.reload()
+        await page.get_by_role('button', name='Empezar', exact=True).wait_for()
+        assert await page.locator('.g-dialog h2').inner_text() == 'Entrada'
         assert not errors, errors
         print(json.dumps({'viewport': label, 'situaciones': answered, 'errores': errors}, ensure_ascii=False), flush=True)
     except BaseException:
