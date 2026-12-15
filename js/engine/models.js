@@ -143,6 +143,7 @@ const ROLES = {
   paciente: { top: '#b9c7d6', pants: '#b9c7d6', hair: '#777777', skin: COLORS.skin3 },
   jefe: { top: '#ffffff', coat: true, pants: COLORS.ink, hair: '#8a8a8a', skin: COLORS.skin },
   admin: { top: '#8a6fb0', pants: '#3c3550', hair: '#4a3020', skin: COLORS.skin2 },
+  luz: { top: COLORS.green, pants: '#22303c', hair: '#3a1d10', skin: COLORS.skin, pony: true },
 };
 export function person(role = 'operario') {
   const p = ROLES[role] || ROLES.operario;
@@ -174,6 +175,7 @@ export function person(role = 'operario') {
     const hair = mesh(G.hemi(0.168), mat(p.hair), 0, 1.7, -0.01); g.add(hair);
   }
   if (p.cap) g.add(mesh(G.cyl(0.12, 0.14, 0.09, 14), mat(p.cap), 0, 1.84, 0));
+  if (p.pony) { const t = mesh(G.cap(0.065, 0.2), mat(p.hair), 0, 1.6, -0.17); t.rotation.x = 0.35; g.add(t); }
   g.userData = {
     role, legs, arms, carrying: false,
     walk(d) {

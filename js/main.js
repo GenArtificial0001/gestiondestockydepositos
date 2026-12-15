@@ -6,6 +6,7 @@ import { h, sourceBlock } from './ui/dom.js';
 import { renderParciales, examItems, TIPO_CORTO } from './ui/parciales.js';
 import { renderGlosario } from './ui/glosario.js';
 import { mountSearch, renderBuscar } from './ui/buscar.js';
+import { renderJuego } from './game/juego.js';
 
 const app = document.getElementById('app');
 const nav = document.querySelector('.classnav');
@@ -27,7 +28,7 @@ try { dockOpen = localStorage.getItem('gsd-dock') === '1'; } catch (_) { /* sin 
 
 function buildNav() {
   mountSearch(document.querySelector('.topsearch'));
-  pagenav.append(h('a', { href: '#/parciales', 'data-page': 'parciales' }, 'Parciales'), h('a', { href: '#/glosario', 'data-page': 'glosario' }, 'Glosario'));
+  pagenav.append(h('a', { href: '#/parciales', 'data-page': 'parciales' }, 'Parciales'), h('a', { href: '#/glosario', 'data-page': 'glosario' }, 'Glosario'), h('a', { href: '#/juego', 'data-page': 'juego' }, 'Juego'));
   nav.innerHTML = '';
   CLASES.forEach(cl => nav.append(h('a', { href: `#/clase/${cl.n}`, 'data-n': cl.n, title: cl.title }, String(cl.n))));
   DOCS.forEach(d => nav.append(h('a', { href: `#/doc/${d.id}`, class: 'navdoc', title: d.title }, d.short)));
@@ -77,6 +78,7 @@ function renderHome() {
   app.append(h('section', { class: 'band band-prep', id: 'parciales' }, h('div', { class: 'band-head' }, h('h2', {}, 'Preparar los parciales'), h('p', {}, 'Las consignas reales de los exámenes, para practicar con corrección, y un glosario con la frase exacta del PDF de cada concepto.')),
     h('div', { class: 'prep' },
       h('a', { class: 'prep-card', href: '#/parciales' }, h('strong', {}, 'Practicar los parciales'), h('span', {}, `${nItems} consignas de ${EXAMENES.length} exámenes: multiple choice, verdadero o falso, completar párrafos, situaciones planteadas y definiciones.`)),
+      h('a', { class: 'prep-card prep-card--j', href: '#/juego' }, h('strong', {}, 'Jugar: el primer mes de Luz'), h('span', {}, 'Luz recorre el depósito en 3D y resuelve situaciones de los parciales, de la entrada del camión a la auditoría de remitos.')),
       h('a', { class: 'prep-card prep-card--g', href: '#/glosario' }, h('strong', {}, 'Glosario'), h('span', {}, `${GLOSARIO.length} conceptos con fórmula, cita del PDF y la animación donde se ven. También podés buscar cualquier palabra arriba.`)))));
 
   app.append(h('section', { class: 'band band-exam' }, h('div', { class: 'band-head' }, h('h2', {}, 'Lo que más aparece en los exámenes'), h('p', {}, 'Sacado de los parciales y recuperatorios que subiste. Cada tema lleva al capítulo donde se ve.')),
@@ -228,7 +230,10 @@ function markNav(key, page) {
 }
 function leavePlayer(page) { if (runner) { runner.pause(); runner.ui = { readPause }; } markNav(null, page); }
 
+let cleanups = [];
+const onLeave = fn => cleanups.push(fn);
 function route() {
+  cleanups.forEach(fn => fn()); cleanups = [];
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (parts[0] === 'clase') {
     const cl = CLASES.find(c => c.n === Number(parts[1]));
@@ -240,6 +245,7 @@ function route() {
   }
   if (parts[0] === 'parciales') { leavePlayer('parciales'); renderParciales(app, parts.slice(1)); return; }
   if (parts[0] === 'glosario') { leavePlayer('glosario'); renderGlosario(app, parts.slice(1)); return; }
+  if (parts[0] === 'juego') { leavePlayer('juego'); ensureStage(); renderJuego(app, { stage, runner, onLeave }); window.scrollTo(0, 0); return; }
   if (parts[0] === 'buscar') { leavePlayer(null); renderBuscar(app, decodeURIComponent(parts.slice(1).join('/'))); return; }
   if (location.hash && location.hash !== '#/' && !location.hash.startsWith('#/')) { // anclas internas (#clases)
     if (app.className !== 'view-home') { renderHome(); const t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }
