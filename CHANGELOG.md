@@ -2,6 +2,38 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Versionado semántico.
 
+## [0.3.0] - 2026-12-15
+
+Juego «El primer mes de Luz».
+
+### Agregado
+- Depósito 3D en tercera persona con 8 misiones y 29 situaciones: entrada, zonas, control, cobertura, tipos de stock, pedido, cuadro de mandos y remitos.
+- Movimiento con teclado, joystick táctil, clic en el piso y recorrido automático al objetivo mediante A*.
+- Interfaz responsive, diálogos con explicación y fuentes, cuatro tipos de interacción, puntaje, estrellas, menú de misiones y repaso de errores.
+- Partida guardada por navegador y reanudación desde un cierre de misión o después de consultar una animación.
+- Aviso y accesos al estudio si WebGL no está disponible.
+- Pruebas de navegador en GitHub Actions, recorrido del juego en escritorio y celular emulado y regresión de los 61 capítulos. Capturas disponibles como artefactos de cada ejecución.
+
+### Corregido
+- Reanudar una partida justo después de completar una misión ya no busca una situación inexistente.
+- Se invalidan efectos y listeners al salir del juego o cambiar de misión; los objetos móviles permanecen en el grupo que se limpia.
+- El recorrido automático no sobrepasa sus puntos cuando baja la tasa de cuadros.
+- El camión termina de llegar antes de abrir la primera situación.
+- Los diálogos no imprimen valores `null`; el encuadre deja a Luz visible junto a la interfaz.
+- El resultado diferencia preguntas pendientes de respuestas correctas. Los casos propuestos se identifican antes de responder.
+- El comprobador de capítulos termina con error si detecta fallas.
+
+### Verificado
+- Pruebas ampliadas del juego a 1440 × 900 y 390 × 844 y los 61 capítulos aprobados: https://github.com/GenArtificial0001/gestiondestockydepositos/actions/runs/49586113951.
+
+### Contenido
+- Se conservaron sin modificaciones `fuentes/juego_src.py` y `js/content/juego.js`, incluidas sus citas previamente generadas. No se agregaron citas nuevas. Una regeneración exige el `pages.json` original, no versionado.
+
+## [0.2.2] - 2026-12-15
+
+### Cambiado
+- El recuadro con las citas del paso, en el panel, lleva como título el número y el nombre del paso (igual que en la lista) en lugar de "Fuente del paso N".
+
 ## [0.2.1] - 2026-12-15
 
 ### Agregado

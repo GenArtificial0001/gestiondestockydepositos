@@ -236,7 +236,8 @@ h1, h2, h3 { font-family: var(--f-title); font-weight: 700; line-height: 1.02; m
 .src-block--compact .src-quote blockquote { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; }
 .cap-l { font-weight: 700; }
 .step-src { margin: 4px 0 14px; padding: 12px 14px 6px; background: var(--concrete); }
-.step-src h3 { font-size: 20px; margin-bottom: 6px; }
+.step-src h3 { display: flex; gap: 10px; align-items: baseline; font-size: 20px; margin-bottom: 6px; }
+.step-src h3 .src-n { flex: none; min-width: 1.1em; color: var(--muted); }
 .src-none { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
 .in-exams { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); }
 .in-exams summary { cursor: pointer; font: 700 20px/1.2 var(--f-title); }

@@ -1,27 +1,31 @@
 # STATUS: estado del proyecto para continuar
 
-Documento de traspaso para otra persona o IA. Última actualización: 2026-12-15 13:00 (Argentina). Versión publicada en `main`: 0.2.1. **Trabajo en curso: juego de Luz, en la rama `juego-luz` (ver sección 0).**
+Documento de traspaso para otra persona o IA. Última actualización: 2026-12-15 (Argentina). Versión 0.3.0: juego de Luz (ver sección 0).
 
-## 0. TRABAJO EN CURSO: juego "El primer mes de Luz" (rama `juego-luz`, sin terminar)
+## 0. Juego «El primer mes de Luz» — versión 0.3.0
 
-**Pedido del dueño (textual):** "podes hacerme una seccion de video juego donde una persona que se llame Luz pase por todos los procesos de gestion de stock y zonas del deposito aprendiendo como si fuera un ambiente inmersivo. por ejemplo con situaciones que se presentan en los parciales pero ordenador por entrada, zonas de almacenamiento control cobertura tipos de stock, pedido, visualizacion de dashboard, control de remito por ejemplo las situaciones planteadas en los parciales".
+El trabajo iniciado por Claude en `juego-luz` está completado. Se mantuvieron las 8 misiones y las 29 situaciones originales y sus citas, y se completaron estilos, ejecución, persistencia y verificación.
 
-**Diseño elegido:** depósito 3D (el de `depotBase`) en vista de tercera persona. Luz se mueve con flechas/WASD, con un joystick táctil o tocando el piso (camino con A* sobre una grilla de 0,25 m). Una baliza amarilla marca la estación del objetivo; al llegar se abre un diálogo con la situación. Cada respuesta muestra correcto o incorrecto, la explicación, la cita del PDF (`sourceBlock`), el enlace a la animación y la pregunta de parcial de donde sale, y la escena reacciona (cajas que vuelan a su zona, etiquetas, métricas). 8 misiones en el orden pedido: entrada, zonas, control, cobertura, tipos de stock, pedido, cuadro de mandos, control de remitos. 29 situaciones. 10 puntos por acierto y estrellas por misión. Progreso en `localStorage` (`gsd-juego`).
+### Implementación
 
-**Hecho (en la rama `juego-luz`):**
-- `fuentes/juego_src.py`: misiones, personajes (Inés farmacéutica, Rubén chofer, Tomás técnico, Sofía enfermera, Luz), estaciones con coordenadas y 29 situaciones con citas. `fuentes/build_juego.py` valida citas, enlaces a pasos y enlaces a preguntas de parcial y genera `js/content/juego.js`. **Validado: 0 errores.** Tipos de situación: `choice`, `multi`, `order` (ordenar pasos), `remito` (marcar 1 o 0 en los seis controles del instructivo).
-- `js/game/juego.js` (`renderJuego(app, {stage, runner, onLeave})`): mundo, grilla y A*, movimiento, cámara que sigue a Luz, joystick, toque en el piso, diálogos de los cuatro tipos, efectos por situación (`spawnAt`, `react`), menú de misiones, pantalla final. Pasa el chequeo de sintaxis (`node --input-type=module --check`). **Nunca se ejecutó en el navegador.**
-- `js/main.js`: ruta `#/juego`, enlace "Juego" en la barra, tarjeta en la portada (`.prep-card--j`) y `onLeave()` para limpiar listeners al salir (vuelve a activar `stage.controls`).
-- `js/engine/models.js`: rol `luz` (remera verde, colita).
+- `js/game/juego.js`: depósito en tercera persona, teclado, joystick y clic en el piso; recorrido A* al objetivo; cuatro tipos de desafío (`choice`, `multi`, `order`, `remito`); efectos, menú, puntos, estrellas y resumen de errores y situaciones pendientes.
+- `css/styles.css`: interfaz completa del juego; diálogo inferior de hasta 66 % en celular; controles táctiles, selector de misiones y portada de tres tarjetas. El encuadre se ajusta mientras se responde para dejar visible a Luz.
+- `js/main.js`: ruta `#/juego`, acceso en portada y barra, limpieza al cambiar de página y aviso si el dispositivo no puede iniciar WebGL.
+- Guardado `gsd-juego`: se valida al leerlo; se recuperan partidas interrumpidas, incluso un cierre de misión; al repetir una misión se reemplazan sus resultados. Se invalidan animaciones de otras misiones al salir o continuar.
+- La llegada del camión termina antes de abrir la primera situación. Los efectos se conservan en un grupo que se limpia y no se imprime `null` en los diálogos.
 
-**Falta, en este orden:**
-1. **CSS del juego** (no existe todavía; sin él la interfaz sale sin estilo). Clases usadas: `.view-game`, `.game` (alto `calc(100dvh - var(--topbar))`), `.game-stage` (absoluto, ocupa todo), `.g-top`, `.g-top-t`, `.g-mis`, `.g-obj`, `.g-pts`, `.g-hint` y `.is-gone`, `.g-dialog` (hoja inferior; en celular ancho completo y alto máximo 66 %), `.g-chip`, `.g-who`, `.g-ava`, `.g-txt`, `.g-small`, `.g-exam`, `.g-body`, `.g-opt` (+ `.g-l`, `.is-right`, `.is-wrong`, `.g-opt--multi[aria-pressed=true]`, `.g-box`), `.g-fb`, `.g-res.is-ok/.is-bad`, `.g-actions`, `.g-seq` (+ `--ok`, `li.is-right/.is-wrong`), `.g-pool`, `.g-row` (+ `.g-row-t`, `.g-bits`, `.g-bit.is-on`, `.g-por`), `.g-score`, `.g-stars`, `.g-summary`, `.g-review`, `.g-joy` y `.g-knob` (visibles sólo con `pointer: coarse`, `touch-action: none`), `.g-go`, `.g-drawer`, `.g-mlist li.is-cur`, `.g-confirm`, y `.is-talking` en `#app` (ocultar joystick, botón "Ir" y la ayuda mientras hay diálogo). Además `.view-game .stage-caption { display: none }` y `.view-game .stage-hud { top: ~84px }` para que las métricas no queden debajo de `.g-top`. En la portada, `.prep` pasa a 3 columnas y `.prep-card--j` necesita su color de borde (amarillo).
-2. **Probar en el navegador** con Playwright (como `tools/probar_capitulos.py`): cargar `#/juego`, tocar "Empezar", "Ir al objetivo", esperar el diálogo, responder y "Seguir" hasta el final; repetir a 390 × 844. Revisar: que no haya errores de consola, que el A* llegue a cada estación (coordenadas en `ESTACIONES` de `juego_src.py`), que la cámara encuadre bien en vertical, que la llegada del camión (2,3 s) no choque con la primera situación (hay guardas `if (W.carga)`), y que `fly`, `npcTo` y `react` dejen la escena en un estado razonable.
-3. Correr de nuevo los 61 capítulos (`tools/probar_capitulos.py`) para confirmar que el juego no rompió el reproductor (comparten `Stage` y `Runner`; el juego pone `runner.ui = {}` y `stage.controls.enabled = false`).
-4. CHANGELOG 0.3.0, README (sección del juego) y esta sección 0 pasada al resto del documento.
-5. Unir `juego-luz` con `main` y volver a publicar la vista previa (artifact `31eb2520-434b-4dcf-8a6c-c23a29876fc2`, última versión `1797349002-b460`; la copia con CDN se arma como dice "Publicación").
+### Pruebas
 
-**Decisiones a respetar:** todas las respuestas tienen cita validada; lo que es propuesta propia va con `O(...)` ("No está en el PDF"). Los casos dudosos de los parciales (dopamina, Figastrín, heladera fuera de rango) se presentan como "respuesta propuesta". No inventar nuevas citas sin pasar por `build_juego.py`.
+- `tools/probar_juego.py`: 29 respuestas correctas por pantalla (1440 × 900 y 390 × 844), controles de teclado/joystick, tipos de respuesta, efectos de errores, recarga, retorno de animaciones, cierres de misión, guardado dañado y aviso sin WebGL.
+- `tools/probar_capitulos.py`: regresión de los 61 capítulos; ahora devuelve salida de error si detecta una falla. Acepta `CHROME_BIN` o busca Chrome en PATH.
+- `.github/workflows/verificar.yml`: ejecuta ambos recorridos en GitHub Actions y guarda capturas siete días. Verificación final **aprobada** en GitHub Actions: https://github.com/GenArtificial0001/gestiondestockydepositos/actions/runs/49586113951 (commit de código `4b271b5d12ec5e82734b96fa0d7e51d6cc458e5d`). Juego completo en ambas pantallas, casos de error, reanudación, teclado/joystick, guardado dañado, aviso sin WebGL y los 61 capítulos, sin errores.
+- Las pruebas locales de navegador no se pudieron iniciar por las restricciones de procesos/sockets del entorno; la verificación real se realiza en los runners de GitHub, con Chrome y WebGL por software.
+
+### Fuentes y publicación
+
+`fuentes/juego_src.py` y `js/content/juego.js` permanecen idénticos al inicio del trabajo: **no se agregaron ni modificaron citas**. El intento de ejecutar `fuentes/build_juego.py` requiere `fuentes/pages.json`, que no está versionado ni disponible en este checkout. No se reconstruyó ese archivo a partir de las citas ni se simuló una validación de PDF. Para futuras citas, usar los PDF originales y ejecutar el validador antes de publicar.
+
+El destino de esta entrega es GitHub Pages desde `main`. La vista previa anterior de Claude (`31eb2520-434b-4dcf-8a6c-c23a29876fc2`) es externa a este repositorio y no se puede actualizar con las herramientas de esta sesión; no usarla como versión vigente.
 
 ## 1. Qué es y qué pidió el dueño
 
@@ -80,6 +84,8 @@ Sin build. `index.html` carga `js/main.js` como módulo, con import map: `three`
 | Archivo | Responsabilidad |
 |---|---|
 | `js/main.js` | Rutas por hash (`#/`, `#/clase/N/C/S`, `#/doc/ID/C/S`, `#/parciales[/examen[/pregunta]]`, `#/parciales/tipo/T`, `#/glosario[/id]`, `#/buscar/texto`), arma portada y reproductor, conecta botones y teclado. Un solo `Stage` y un solo `Runner` para toda la app. El reproductor actualiza la URL con el paso actual (`history.replaceState`), así cada paso tiene enlace propio. |
+| `js/game/juego.js` | Juego de Luz: mundo, navegación, diálogos, efectos y partida. Ver sección 0. |
+| `fuentes/juego_src.py`, `fuentes/build_juego.py` | Fuente y validador del juego; genera `js/content/juego.js`. |
 | `js/ui/dom.js` | `h()` (crear nodos), `norm()` (minúsculas sin tildes) y `sourceBlock()` (bloque "Dice el PDF" con referencia y cita textual; las notas propias salen como "No está en el PDF"). |
 | `js/ui/parciales.js` | Modo práctica: corrige solo multiple choice, selección múltiple, V/F, completar con desplegables, palabra libre y elegir del listado; las situaciones y definiciones muestran una respuesta modelo. `examItems()` aplana los ítems para el buscador y el reproductor. |
 | `js/ui/glosario.js` | Glosario ordenado, filtro, categorías, índice alfabético y "aparece en N preguntas de parcial". |
@@ -152,7 +158,7 @@ Decisiones de contenido que hay que respetar:
 ## 5. Qué falta o se puede mejorar (priorizado)
 
 1. **Revisión del dueño de la v0.2**, en especial las respuestas marcadas "Ojo" o "Nota" en los parciales.
-2. **Modo decisión en la escena 3D.** El modo práctica actual es de formulario. Falta que el estudiante decida dentro de la escena (aceptar o rechazar un remito, a qué zona va una caja) y que la escena reaccione. Encaja como `widget` o como pasos con botones.
+2. **Ampliar el juego de Luz.** El modo decisión ya está implementado con 8 misiones. Iterar sobre la devolución del dueño antes de sumar situaciones o cambiar las fuentes.
 3. **Etiquetas que se pisan.** En escenas con muchos rótulos (pirámide de indicadores en clase 3, legislación en clase 7, barras de Remediar) algunos se superponen según el ángulo. Opciones: escalonar alturas, ocultar etiquetas de pasos anteriores o detectar colisiones en pantalla.
 4. **Rendimiento en celulares de gama baja.** No se probó en dispositivos reales. Ideas: desactivar sombras o bajar `pixelRatio` si el FPS cae; un botón de "calidad baja".
 5. **Verificar la Ley 26.912** con el docente o una fuente oficial y ajustar la nota.
