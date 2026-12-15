@@ -24,7 +24,7 @@ Juego «El primer mes de Luz».
 - El comprobador de capítulos termina con error si detecta fallas.
 
 ### Verificado
-- Pruebas ampliadas del juego a 1440 × 900 y 390 × 844 y los 61 capítulos aprobados: https://github.com/GenArtificial0001/gestiondestockydepositos/actions/runs/49586113951.
+- Pruebas ampliadas del juego a 1440 × 900 y 390 × 844 y los 61 capítulos aprobados: https://github.com/GenArtificial0001/gestiondestockydepositos/actions/runs/49588224285.
 
 ### Contenido
 - Se conservaron sin modificaciones `fuentes/juego_src.py` y `js/content/juego.js`, incluidas sus citas previamente generadas. No se agregaron citas nuevas. Una regeneración exige el `pages.json` original, no versionado.

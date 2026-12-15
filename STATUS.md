@@ -18,7 +18,7 @@ El trabajo iniciado por Claude en `juego-luz` está completado. Se mantuvieron l
 
 - `tools/probar_juego.py`: 29 respuestas correctas por pantalla (1440 × 900 y 390 × 844), controles de teclado/joystick, tipos de respuesta, efectos de errores, recarga, retorno de animaciones, cierres de misión, guardado dañado y aviso sin WebGL.
 - `tools/probar_capitulos.py`: regresión de los 61 capítulos; ahora devuelve salida de error si detecta una falla. Acepta `CHROME_BIN` o busca Chrome en PATH.
-- `.github/workflows/verificar.yml`: ejecuta ambos recorridos en GitHub Actions y guarda capturas siete días. Verificación final **aprobada** en GitHub Actions: https://github.com/GenArtificial0001/gestiondestockydepositos/actions/runs/49586113951 (commit de código `4b271b5d12ec5e82734b96fa0d7e51d6cc458e5d`). Juego completo en ambas pantallas, casos de error, reanudación, teclado/joystick, guardado dañado, aviso sin WebGL y los 61 capítulos, sin errores.
+- `.github/workflows/verificar.yml`: ejecuta ambos recorridos en GitHub Actions y guarda capturas siete días. Verificación final **aprobada** en GitHub Actions: https://github.com/GenArtificial0001/gestiondestockydepositos/actions/runs/49588224285 (commit de código `99da9ec5fd03e04b516dca5f01256001d8bc6a49`). Juego completo en ambas pantallas, casos de error, reanudación, teclado/joystick, guardado dañado, aviso sin WebGL y los 61 capítulos, sin errores.
 - Las pruebas locales de navegador no se pudieron iniciar por las restricciones de procesos/sockets del entorno; la verificación real se realiza en los runners de GitHub, con Chrome y WebGL por software.
 
 ### Fuentes y publicación
@@ -83,7 +83,7 @@ Sin build. `index.html` carga `js/main.js` como módulo, con import map: `three`
 
 | Archivo | Responsabilidad |
 |---|---|
-| `js/main.js` | Rutas por hash (`#/`, `#/clase/N/C/S`, `#/doc/ID/C/S`, `#/parciales[/examen[/pregunta]]`, `#/parciales/tipo/T`, `#/glosario[/id]`, `#/buscar/texto`), arma portada y reproductor, conecta botones y teclado. Un solo `Stage` y un solo `Runner` para toda la app. El reproductor actualiza la URL con el paso actual (`history.replaceState`), así cada paso tiene enlace propio. |
+| `js/main.js` | Rutas por hash (`#/`, `#/clase/N/C/S`, `#/doc/ID/C/S`, `#/parciales[/examen[/pregunta]]`, `#/parciales/tipo/T`, `#/glosario[/id]`, `#/buscar/texto`, `#/juego`), arma portada y reproductor, conecta botones y teclado. Un solo `Stage` y un solo `Runner` para toda la app. El reproductor actualiza la URL con el paso actual (`history.replaceState`), así cada paso tiene enlace propio. |
 | `js/game/juego.js` | Juego de Luz: mundo, navegación, diálogos, efectos y partida. Ver sección 0. |
 | `fuentes/juego_src.py`, `fuentes/build_juego.py` | Fuente y validador del juego; genera `js/content/juego.js`. |
 | `js/ui/dom.js` | `h()` (crear nodos), `norm()` (minúsculas sin tildes) y `sourceBlock()` (bloque "Dice el PDF" con referencia y cita textual; las notas propias salen como "No está en el PDF"). |

@@ -29,7 +29,7 @@ python3 -m http.server 8000
 - En el celular, los controles están en el botón flotante de abajo a la derecha (muestra el número de paso): tocalo para abrir o cerrar la barra.
 - Al pie de cada clase está el temario completo.
 - En el texto de cada paso, "Dice el PDF" es la cita textual (clase y diapositiva) y "En palabras simples" es nuestra explicación. Lo que no está en el PDF se marca así.
-- Arriba: **Buscar un concepto**, **Parciales** y **Glosario**. Cada paso tiene su enlace (`#/clase/N/C/S`) para compartirlo.
+- Arriba: **Buscar un concepto**, **Parciales**, **Glosario** y **Juego**. Cada paso tiene su enlace (`#/clase/N/C/S`) para compartirlo.
 
 ## Juego: el primer mes de Luz
 
@@ -60,7 +60,7 @@ Para modificar contenido educativo, editar `fuentes/juego_src.py` y ejecutar `py
 ## Estructura
 
 ```
-index.html              página única, rutas con #/clase/N/C/S, #/doc/ID/C/S, #/parciales, #/glosario, #/buscar/texto
+index.html              página única, rutas con #/clase/N/C/S, #/doc/ID/C/S, #/parciales, #/glosario, #/buscar/texto, #/juego
 css/styles.css          estilos (identidad: señalética de depósito)
 js/main.js              interfaz, rutas, panel y controles
 js/engine/stage.js      renderer, cámara, luces, etiquetas HTML sobre 3D
