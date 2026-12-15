@@ -12,7 +12,7 @@ from pathlib import Path
 import shutil
 import threading
 
-from playwright.async_api import async_playwright
+from playwright.async_api import async_playwright, TimeoutError as PlaywrightTimeoutError
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'capturas' / 'juego'
@@ -21,6 +21,18 @@ OUT = ROOT / 'capturas' / 'juego'
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
+
+
+async def reach_challenge(page):
+    """Una estación cercana puede abrirse sola antes de pulsar Ir al objetivo."""
+    body = page.locator('.g-dialog .g-body')
+    if not await body.is_visible():
+        try:
+            await page.locator('.g-go').click(timeout=1500)
+        except PlaywrightTimeoutError:
+            # Sólo es válido perder el botón si Luz ya llegó y abrió el diálogo.
+            await body.wait_for(timeout=1000)
+    await body.wait_for(timeout=30000)
 
 
 async def check_game(browser, base, mobile):
@@ -59,8 +71,7 @@ async def check_game(browser, base, mobile):
                 assert await page.evaluate('__app.stage.world.getObjectByName("luz").position.x') > start_x
             for ri, challenge in enumerate(mission['retos']):
                 # Si la estación cambia, Luz tiene que llegar caminando por el A*.
-                if await page.locator('.g-go').is_visible():
-                    await page.locator('.g-go').click()
+                await reach_challenge(page)
                 dialog = page.locator('.g-dialog')
                 await dialog.locator('.g-body').wait_for(timeout=30000)
                 await page.wait_for_function(
@@ -120,7 +131,7 @@ async def check_game(browser, base, mobile):
         # Retomar una misión a medio camino y salir a una animación.
         await page.evaluate("() => localStorage.setItem('gsd-juego', JSON.stringify({m:0,r:1,res:{norgreen:{ok:true}},fin:false}))")
         await page.reload()
-        await page.locator('.g-go').click()
+        await reach_challenge(page)
         await page.locator('.g-dialog .g-body').wait_for(timeout=30000)
         await page.locator('.g-dialog .g-opt').nth(1).click()
         await page.get_by_role('link', name='Ver la animación', exact=True).click()
@@ -137,7 +148,7 @@ async def check_game(browser, base, mobile):
             await page.reload()
             if ri == 0:
                 await page.get_by_role('button', name='Empezar', exact=True).click()
-            await page.locator('.g-go').click()
+            await reach_challenge(page)
             dialog = page.locator('.g-dialog')
             await dialog.locator('.g-body').wait_for(timeout=30000)
             if challenge['tipo'] == 'choice':
