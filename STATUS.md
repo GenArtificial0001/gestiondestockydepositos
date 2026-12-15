@@ -31,6 +31,11 @@ python3 tools/capturar.py "#/" ./capturas/portada none 390 844                  
 
 Los scripts usan `executable_path='/usr/bin/google-chrome'` y WebGL por software (`--use-angle=swiftshader`); ajustar la ruta si hace falta. `window.__app.runner` expone el motor (`goTo(i)`, `speed`, `steps`).
 
+### Publicación
+
+- GitHub Pages se activa a mano en el repo: Settings → Pages → Source: "Deploy from a branch", rama `main`, carpeta `/ (root)`. No requiere build (hay `.nojekyll`).
+- Además hay una vista previa privada publicada como artifact de Claude. Esa copia carga three.js desde jsDelivr y las fuentes desde Google Fonts, porque ahí no se suben `vendor/` ni `fonts/`; el resto de los archivos es idéntico. Si se cambia el código, hay que volver a publicar las dos.
+
 ## 3. Arquitectura
 
 Sin build. `index.html` carga `js/main.js` como módulo, con import map: `three` → `vendor/three.module.min.js`, `three/addons/` → `vendor/addons/`.
